@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="./gamestyle.css">
+    <title>Soul Bound</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="shortcut icon" href="../prologue/favicon.ico" type="image/x-icon">
+    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Uncial+Antiqua&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./gamestyle.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+</head>
+<body>
+    <div class="game-container">
+      <aside class="sidebar">
+        <img src="" alt="Foto do avatar" id="avatar" class="avatar">
+        <div id="player-name"></div>
+        <nav class="menu">
+          <button onclick="showMonstersMenu()"><img src="./assets/icons8-disk-48.png" id="miniatura_disco"> Your Monsters</button>
+          <button onclick="showInventory()"><img src="./assets/icons8-bag-48.png" id="miniatura_inventario"> Inventory</button>
+          <button><img src="./assets/icons8-bar-chart-48.png" id="miniatura_statics"> Statics</button>
+          <button class="save-exit" onclick="salvarEEncerrar()" id="miniatura_save"><img src="./assets/icons8-save-as-48.png"> Save and Exit</button>
+        </nav>       
+      </aside>
+  
+      <div id="personalizacaoContainer">
+        <p id="skinStepLabel">Escolha seu tom de pele</p>
+        <div class="skin-navigation">
+      <div class="seta seta-esquerda" onclick="previousOption()">
+  <img src="./assets/seta_escolha.png" class="layer main">
+  <img src="./assets/seta_escolha.png" class="layer trail1">
+  <img src="./assets/seta_escolha.png" class="layer trail2">
+  <img src="./assets/seta_escolha.png" class="layer trail3">
+</div>
+
+
+
+<canvas id="skinCanvas" width="96" height="96"></canvas>
+<div class="seta seta-direita" onclick="nextOption()">
+  <img src="./assets/seta_escolha.png" class="layer main">
+  <img src="./assets/seta_escolha.png" class="layer trail1">
+  <img src="./assets/seta_escolha.png" class="layer trail2">
+  <img src="./assets/seta_escolha.png" class="layer trail3">
+</div>
+
+
+
+        </div>
+        <span id="optionIndex">1</span> 
+        <button id="btnConcluir" onclick="concluirPersonalizacao()">
+          Escolher este
+        </button>
+      </div>
+
+
+
+
+      <!-- Modal de Monstros -->
+<div id="monstersModal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="hideMonstersMenu()">&times;</span>
+    <h2>Seus Monstros</h2>
+    <div class="modal-list-container" id="monstersList">
+  
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Inventário -->
+<div id="inventoryModal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="hideInventory()">&times;</span>
+    <h2>Inventário</h2>
+    <div class="modal-list-container" id="inventoryItems">
+      
+    </div>
+  </div>
+</div>
+
+
+
+
+
+      <div id="createMonsterModal" class="modal">
+        <div class="modal-content" id="modaldaCriaçãodeMonstros">
+          <span class="close" onclick="hideCreateMonsterMenu()">&times;</span>
+          <h2>Criar Novo Monstro</h2>
+          <div id="monsterPreview">
+            <img id="monsterSpritePreview" src="">
+            <input type="file" id="monsterSpriteUpload" accept="image/*" onchange="handleMonsterSpriteUpload()">
+            <br>
+            <input type="text" id="monsterNameInput" placeholder="Nomeie seu monstro">
+            <br>
+            <p>Elemento: <span id="monsterElementPreview"></span></p>
+            <p>Vida: <span id="monsterHealthPreview"></span></p>
+            <p>Tamanho: <span id="monsterSizePreview"></span></p>
+            <p>Ataque: <span id="monsterAttackPreview"></span></p>
+            <p>Defesa: <span id="monsterDefensePreview"></span></p>
+            <p>Velocidade: <span id="monsterSpeedPreview"></span></p>
+          </div>
+         
+          <button onclick="saveMonster()">Salvar Monstro</button>
+        </div>
+      </div>
+
+
+      
+
+
+      <div id="mapTransition">
+        <div id="mapName">Nome do Local</div>
+      </div>
+      
+      
+      
+      <div id="gameContent" class="hidden">
+        
+        <div id="screenTransition">      </div>
+        <div id="battleUI" class="battle-container" style="display: none;">
+         
+          <!-- Monstro selvagem -->
+       <div class="enemy-monster">
+  <img id="enemySprite" class="monster-sprite" alt="Monstro Inimigo">
+    <div id="enemyAttackAura" class="aura" style="display: none;"></div>
+  <h3 id="enemyName"></h3>
+  <div class="health-bar">
+    <div id="enemyHealth" class="health" style="width:100%"></div>
+    <span id="enemyHealthText" class="health-text"></span>
+  </div>
+  <div class="enemy-stats"></div>
+</div>
+         
+          
+          <!-- Monstro do jogador -->
+          <div class="player-monster">
+            <h3 id="playerMonsterName"></h3>
+            <div class="health-bar">
+                <div id="playerHealth" class="health" style="width:100%"></div>
+                <span id="playerHealthText" class="health-text"></span>
+              </div>
+              <div id="attackAura"></div>
+            <img id="playerSprite" class="monster-sprite" alt="Seu Monstro">
+            <div class="player-stats">
+              
+            </div>
+          </div>
+          
+          
+          <!-- Mensagens de batalha -->
+          <div class="battle-message" id="battleMessage"></div>
+          
+          <!-- Menu de ações -->
+          <div class="battle-actions">
+            <button id="btn-attack" >Ataque</button>
+            <button id="btn-heavy">Ataque Pesado</button>
+            <button id="btn-defend">Defender</button>
+            <button id="btn-flee">Fugir</button>
+          </div>
+        </div>
+
+
+
+
+        
+        <div id="dialogueBox" style="display: none;"></div>
+
+        
+
+        <canvas id="gameCanvas" ></canvas>
+
+      </div>
+      
+      
+      </main>
+    </div>
+  
+    <script src="./logic.js"></script>
+  </body>
+
+</html>

@@ -1,0 +1,15 @@
+# .gitignore
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+
+# Assets de teste / nomes impróprios
+test.jpg
+dodo*.png
+*eficacia
+*armor
+*hair_asset*
+*Xitafodase*
+*cogufodase*
+*cufodase*

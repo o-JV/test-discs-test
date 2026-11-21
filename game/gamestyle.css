@@ -1,0 +1,1000 @@
+* {
+    margin: 0;
+    padding: 0;
+    font-family: "MedievalSharp", cursive;
+    box-sizing: border-box;
+  }
+  
+  body {
+    font-family: 'MedievalSharp', cursive;
+    height: 100vh;
+    display: flex;
+    background-color: #e0d2c0;
+    color: #271b04;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none; 
+    -ms-user-select: none; 
+    -webkit-user-drag: none;
+    
+    
+  }
+
+ body button{
+    font-family: 'MedievalSharp', cursive;
+    color: #533f15;
+ }
+  
+  .game-container {
+    display: flex;
+    width: 100%;
+  }
+  
+  .sidebar {
+    background-color: #edc295;
+    width: 260px;
+    height: 100vh;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    user-select: none;
+  }
+  
+  .avatar {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin-bottom: 10px;
+    user-select: none;
+    -webkit-user-select: none; 
+    -ms-user-select: none; 
+    -webkit-user-drag: none;
+  }
+  
+  #player-name {
+    background-color: #1f1f1f;
+    color: #fff;
+    padding: 5px 10px;
+    margin-bottom: 20px;
+    border: 2px solid #604020;
+    font-size: 1.1em;
+    text-align: center;
+  }
+
+  #skinStepLabel{
+    color: #604020;;
+  }
+  #optionIndex{
+    color: #604020;
+  }
+  
+  .menu {
+    width: 100%;
+  }
+  
+  .menu button {
+    background: none;
+    border: none;
+    margin: 15px 0;
+    font-size: 1.1em;
+    color: #271b04;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    width: 100%;
+    text-align: left;
+  }
+  
+
+  
+  .main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  
+  .game-area {
+    flex: 2;
+    background-color: #dcdcdc;
+    padding: 20px;
+  }
+  
+  .info-cmd-area {
+    flex: 1;
+    background-color: #000;
+    display: flex;
+    flex-direction: column;
+    color: #0f0;
+  }
+  
+  .event-text {
+    padding: 10px 20px;
+    font-size: 1em;
+    border-bottom: 1px solid #0f0;
+  }
+  
+  .cmd-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 20px;
+  }
+  
+  .cmd-output {
+    flex: 1;
+    overflow-y: auto;
+    white-space: pre-line;
+    font-family: monospace;
+    font-size: 0.95em;
+  }
+  
+  #cmdInput {
+    background: none;
+    border: none;
+    border-top: 1px solid #0f0;
+    color: #0f0;
+    padding: 10px;
+    font-size: 1em;
+    font-family: monospace;
+    outline: none;
+  }
+  
+  #miniatura_disco{
+    width: 48px;
+  }
+
+  #miniatura_inventario{
+    width: 48px;
+  }
+
+   #miniatura_save{
+    margin-top: 30%;
+  }
+  
+
+  #miniatura_save:hover{
+     color: #573b08 ;
+     transition: 0.5s ease-in-out;
+  }
+
+  #skinCanvas {
+  width: 96px;
+  height: 96px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges; 
+  background-color: #d2b48c;
+}
+
+
+  
+  #skinSelector {
+    text-align: center;
+    font-family: 'MedievalSharp', cursive;
+    color: #533f15;
+    user-select: none;
+    top: 30%;
+  }
+  
+  #skinSelector button {
+    font-size: 1.2em;
+    margin: 0 10px;
+    cursor: pointer;
+  }
+
+
+  #seta_esquerda{
+   
+    background: none;
+    transform: rotate(90deg);
+    width: 3em;
+    cursor: pointer;
+
+  }
+
+  #seta_direita{
+    background: none;
+    transform: rotate(-90deg);
+    width: 3em;
+    cursor: pointer;
+
+  }
+
+  #avatar{
+    image-rendering: pixelated;
+    image-rendering: crisp-edges; 
+  }
+
+
+#personalizacaoContainer {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  align-items: center;
+  background-color: rgba(0, 0, 0, 0.5);
+  padding: 1em;
+  border-radius: 10px;
+  z-index: 10;
+}
+
+#btnConcluir{
+ display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+ 
+      font-family: "MedievalSharp", cursive;
+      padding: 10px 20px;
+      font-size: 1em;
+      border: none;
+      background-color: #c8ae0600;
+      border-radius: 2em;
+      color: #533f15;
+      cursor: pointer;
+      overflow: none;
+      outline: none;
+
+}
+
+
+.skin-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 10px 0;
+}
+
+#seta_esquerda, #seta_direita {
+  background: none;
+  width: 2.5em;
+  height: auto;
+  cursor: pointer;
+  animation: flutuar 1s infinite;
+}
+
+.seta {
+  position: relative;
+  width: 2.5em;
+  height: 2.5em;
+  cursor: pointer;
+  display: inline-block;
+  transform: rotate(90deg);
+   user-select: none;
+  -webkit-user-select: none; 
+  -ms-user-select: none; 
+}
+
+.seta-direita {
+  transform: rotate(-90deg);
+}
+
+.seta img.layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.seta .main {
+  opacity: 1;
+  z-index: 4;
+  animation: flutuar 1.2s infinite ease-in-out;
+}
+
+.seta .trail1 {
+  opacity: 0.3;
+  z-index: 3;
+  animation: trail1Anim 1.2s infinite ease-in-out;
+  filter: brightness(0.9);
+}
+
+.seta .trail2 {
+  opacity: 0.2;
+  z-index: 2;
+  animation: trail2Anim 1.2s infinite ease-in-out;
+  filter: brightness(0.6);
+}
+
+.seta .trail3 {
+  opacity: 0.15;
+  z-index: 1;
+  animation: trail3Anim 1.2s infinite ease-in-out;
+  filter: brightness(0.4);
+}
+
+
+@keyframes flutuar {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.6em);
+  }
+}
+
+
+@keyframes trail1Anim {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.3em);
+  }
+}
+
+@keyframes trail2Anim {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.2em);
+  }
+}
+
+@keyframes trail3Anim {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.1em);
+  }
+}
+
+.seta img {
+  -webkit-user-drag: none; 
+  pointer-events: none;  
+}
+
+canvas {
+  pointer-events: none;
+  
+
+}
+
+
+#gameContent {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #222;
+  position: relative;
+  overflow: hidden;
+  image-rendering: crisp-edges; 
+  image-rendering: pixelated;
+}
+
+#gameCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: crisp-edges; 
+  image-rendering: pixelated;
+  background-color: #000000;
+}
+
+
+#dialogueBox {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: #222;
+  color: white;
+  padding: 10px;
+  border-radius: 8px;
+  max-width: 300px;
+  font-family: "MedievalSharp", cursive;
+  z-index: 10;
+  display: none;
+
+}
+
+
+
+#mapTransition {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: black;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+  z-index: 999;
+}
+
+#mapTransition.active {
+  opacity: 1;
+}
+
+#mapName {
+  position: absolute;
+  top: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  background-image: url(../prologue/text-dialogue.png);
+  color: #604020;
+  padding: 8px 24px;
+  font-family: "MedievalSharp", cursive;
+  font-size: 18px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+#mapTransition.showName #mapName {
+  opacity: 1;
+}
+
+
+
+
+
+.inventory-item {
+    font-family: "MedievalSharp", cursive;
+  padding: 10px;
+  margin-bottom: 10px;
+  background-color: #333;
+ 
+  font-family: 'Arial Black', sans-serif;
+}
+
+.item-header {
+    font-family: "MedievalSharp", cursive;
+  display: flex;
+  align-items: center;
+  color: #604020;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.item-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.item-description{
+    font-family: "MedievalSharp", cursive;
+}
+
+.item-name {
+    font-family: "MedievalSharp", cursive;
+  flex-grow: 1;
+  color: white;
+  margin: 0;
+}
+
+.use-button {
+border: none;
+ color: #d6b705;;
+  border: none;
+    background-color: none;
+  background: none;
+  font-weight: bold;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.use-button:hover {
+  transform: scale(1.1);
+   color: #FFD700;;
+}
+
+.item-description {
+  margin-top: 8px;
+  font-size: 14px;
+  color: #ccc;
+}
+
+
+#useItem{
+  border: none;
+  color: #533f15;
+  background-color: none;
+  background: none;
+}
+#useItem:hover{
+  cursor: pointer;
+  color: #573b08 ;
+}
+
+#useItem:after {
+  content: "";
+  position: absolute;
+  bottom: 8px;
+  left: 0;
+  width: 0%;
+  height: 2px;
+  background-color: #533f15;
+  transition: width 0.3s ease-in-out;
+}
+#item-icon{
+  -webkit-user-drag: none;
+}
+
+
+#monsterSpriteUpload {
+  display: block;
+  border: none;
+  color: #533f15;
+  background-color: none;
+  background: none;
+}
+
+ ::-webkit-file-upload-button {
+  font-family: "MedievalSharp", cursive;
+  cursor: pointer;
+  border: none;
+  color: #533f15;
+  background-color: none;
+  background: none;
+}
+
+
+
+
+#monsterSpritePreview {
+  width:64px;
+  height:64px;
+  image-rendering: pixelated;
+}
+
+/* Estilo base para todos os modais */
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.7);
+  z-index: 1000;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none; 
+  -ms-user-select: none; 
+  -webkit-user-drag: none;
+}
+
+.modal-content {
+  position: relative;
+  background-color: #222;
+  margin: 5% auto; /* Centraliza verticalmente */
+  padding: 20px;
+  width: 80%;
+  max-width: 600px;
+  max-height: 65vh; /* 65% da altura da tela */
+  border: 2px solid #444;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none; 
+  -ms-user-select: none; 
+  -webkit-user-drag: none;
+}
+
+.modal-content h2{
+  color: white  ;
+}
+
+/* Container com scroll para a lista */
+.modal-list-container {
+  overflow-y: auto; /* Habilita scroll vertical */
+  max-height: calc(65vh - 120px); /* Ajusta para o cabeçalho e botões */
+  padding-right: 10px; /* Espaço para não colar no scroll */
+  margin-top: 15px;
+}
+
+/* Estilo da barra de scroll */
+.modal-list-container::-webkit-scrollbar {
+  width: 8px;
+}
+
+.modal-list-container::-webkit-scrollbar-track {
+  background: #333;
+  border-radius: 4px;
+}
+
+.modal-list-container::-webkit-scrollbar-thumb {
+  background: #666;
+  border-radius: 4px;
+}
+
+.modal-list-container::-webkit-scrollbar-thumb:hover {
+  background: #888;
+}
+
+
+.close {
+  color: #aaaaaa;
+  float: right;
+  font-size: 28px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.close:hover {
+  color: white;
+} 
+
+#monstersModal p, h3{
+  color: #533f15;
+}
+
+#modaldaCriaçãodeMonstros input, button{
+  border: none;
+  color: #533f15;
+  background-color: none;
+  background: none;
+  outline: none;
+}
+
+
+
+
+#modaldaCriaçãodeMonstros{
+  background-image: url(../prologue/text-dialogue.png);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#btn-attack {
+  position: relative;
+  transition: all 0.3s;
+}
+
+/* Animação do cursor de fogo */
+@keyframes fireCursor {
+  0%, 100% { cursor: url('./assets/cursor/fire-cursor-1.png.png') 16 16, pointer; }
+  25% { cursor: url('./assets/cursor/fire-cursor-2.png.png') 16 16, pointer; }
+  50% { cursor: url('./assets/cursor/fire-cursor-3.png.png') 16 16, pointer; }
+  75% { cursor: url('./assets/cursor/fire-cursor-4.png.png') 16 16, pointer; }
+}
+
+/* Aplica quando o mouse está sobre o botão */
+#btn-attack:hover {
+  animation: fireCursor 0.6s infinite;
+}
+
+
+#btn-attack {
+  background-color: #333;
+  color: white;
+
+}
+
+#btn-heavy {
+  background-color: #333;
+}
+
+#btn-defend {
+  background-color: #333;
+  color: white;
+
+}
+
+#btn-flee {
+  background-color: #333;
+  color: white;
+
+}
+
+
+
+#battleUI, .battle-container {
+  position: relative;
+  width: 960px;     
+  height: 540px;   
+  max-width: 100vw;
+  max-height: 100vh;
+  margin: 0 auto;
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  background-size: contain !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+}
+
+
+
+.battle-container {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.enemy-monster, .player-monster {
+  position: absolute;
+}
+
+.enemy-monster {
+  position: absolute;
+  left: 65%;   
+  top: 45%;  
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.player-monster {
+  position: absolute;
+  left: 35%; 
+  top: 60%;   
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.monster-sprite {
+  width: 128px;
+  height: 128px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  -webkit-user-drag: none;
+  aspect-ratio: 1/1;
+}
+
+.health-bar {
+  width: 100px;
+  height: 10px;
+  background: #555;
+  border: 2px solid white;
+  margin: 10% auto;
+}
+
+.health {
+  height: 100%;
+  background: lime;
+}
+
+.battle-actions {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 20px;
+  width: 90%;           /* Garante que não ultrapasse o campo de batalha */
+  max-width: 900px;     /* Opcional: limite máximo */
+  justify-content: center;
+  z-index: 10;
+}
+
+.battle-actions button {
+  color: white;
+  border: 3px solid white;
+  padding: 10px 10px;
+  font-family: "MedievalSharp", cursive;
+  font-size: 14px;
+  transform: skew(-20deg);
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+  position: relative;
+}
+
+
+
+
+
+
+.battle-actions button::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 100%;
+  height: 100%;
+  background-color: red;
+  z-index: -1;
+  transform: skew(-20deg);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.battle-actions button:hover::before {
+  opacity: 1;
+}
+
+/* Mensagem de batalha estilo box */
+#battleMessage {
+  position: absolute;
+  top: 5%;
+  left: 35%;
+  transform: translateX(-50%);
+  background-color: rgba(0,0,0,0.85);
+  color: white;
+  border: 3px solid white;
+  padding: 10px 20px;
+  font-family: "MedievalSharp", cursive;
+  font-size: 18px;
+  transform: skew(-5deg);
+  animation: fadeIn 0.5s;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+
+
+/* Tela de transição preta */
+#screenTransition {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: black;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 9999;
+  transition: opacity 1s ease;
+}
+
+/* Quando ativa, fica visível (escuro) */
+#screenTransition.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+@keyframes fadeInLento {
+ 0%{
+  opacity: 0;
+ }
+ 70%{
+  opacity: 0.4;
+ }
+ 100%{
+  opacity: 1;
+ }
+}
+
+
+
+
+
+
+
+ /* ANIMAÇÕES NA BATALHA */
+
+
+@keyframes playerAttack {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.2) translateX(20px); }
+  60% { transform: scale(1.2) translateX(20px); }
+  100% { transform: scale(1); }
+}
+
+@keyframes enemyHit {
+ 0%   { transform: translateX(0); }
+  20%  { transform: translateX(30px); }
+  60%  { transform: translateX(30px); }
+  100% { transform: translateX(0); }
+}
+
+
+
+
+/* Classes para ativar as animações */
+#playerSprite.attacking {
+  animation: playerAttack 0.5s linear;
+}
+#enemySprite.hit {
+  animation: enemyHit 1.6s cubic-bezier(.4,2,.6,1) both;
+  mix-blend-mode: multiply;
+  border-radius: 10px;
+}
+
+
+
+@keyframes enemyAttack {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.2) translateX(-20px); }
+  60% { transform: scale(1.2) translateX(-20px); }
+  100% { transform: scale(1); }
+}
+
+#enemySprite.attacking {
+  animation: enemyAttack 0.5s linear;
+}
+
+@keyframes playerHit {
+  0%   { transform: translateX(0); }
+  20%  { transform: translateX(-40px); }
+  60%  { transform: translateX(-40px); }
+  100% { transform: translateX(0); }
+}
+
+#playerSprite.hit {
+  animation: playerHit 1.6s cubic-bezier(.4,2,.6,1) both;
+  mix-blend-mode: multiply;
+  border-radius: 10px;
+}
+
+
+
+@keyframes aura-fogo {
+  0%   { background-image: url('./aura/fogo-1.png'); }
+  12%  { background-image: url('./aura/fogo-2.png'); }
+  25%  { background-image: url('./aura/fogo-3.png'); }
+  37%  { background-image: url('./aura/fogo-4.png'); }
+  50%  { background-image: url('./aura/fogo-5.png'); }
+  62%  { background-image: url('./aura/fogo-6.png'); }
+  75%  { background-image: url('./aura/fogo-7.png'); }
+  87%  { background-image: url('./aura/fogo-8.png'); }
+  100% { background-image: url('./aura/fogo-1.png'); }
+}
+
+
+@keyframes aura-elétrico {
+  0%   { background-image: url('./aura/Eletrico-1.png'); }
+  12%  { background-image: url('./aura/Eletrico-2.png'); }
+  25%  { background-image: url('./aura/Eletrico-3.png'); }
+  37%  { background-image: url('./aura/Eletrico-4.png'); }
+  50%  { background-image: url('./aura/Eletrico-5.png'); }
+  62%  { background-image: url('./aura/Eletrico-6.png'); }
+  75%  { background-image: url('./aura/Eletrico-7.png'); }
+  87%  { background-image: url('./aura/Eletrico-8.png'); }
+  100% { background-image: url('./aura/Eletrico-1.png'); }
+}
+
+.aura {
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  pointer-events: none;
+  z-index: 5;
+   left: 50%;
+  top: 60%;
+  transform: translate(-50%, -50%);
+  /* ajuste para centralizar sobre o sprite */
+}
+
+.aura-fogo {
+  animation: aura-fogo 1s steps(8) infinite;
+}
+.aura-agua {
+  animation: aura-agua 1s steps(8) infinite;
+}
+
+.aura-elétrico {
+  animation: aura-elétrico 1s steps(8) infinite;
+}
