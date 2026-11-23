@@ -36,9 +36,9 @@ const estado = {
   },
   skin: personagem ? {
     pele: personagem.skin,
-     armadura: personagem.armadura,
+    armadura: personagem.armadura,
     cabelo: personagem.cabelo,
-   
+    origem: personagem.origem
   } : null
 };
 
@@ -89,15 +89,14 @@ const hairSprites = [
  "./sprites/JVhair.png",
 ];
 
-const armorSprites = [
-  "./sprites/nada.png",
-  "./sprites/fogo.png", "./sprites/titanio.png", "./sprites/sol.png",
-  "./sprites/grama.png", "./sprites/pedra.png", "./sprites/opala.png",
-  "./sprites/agua.png","./sprites/coral.png","./sprites/permafrost.png",
-  "./sprites/ar.png", "./sprites/luz.png", "./sprites/materia.png",
-  "./sprites/eletrico.png", "./sprites/cristal.png", "./sprites/dravita.png",
-  "./sprites/sangue.png","./sprites/trevas.png","./sprites/lua.png"
-  ];
+const ORIGENS = [
+  { nome: "Vulcão", armadura: "./sprites/fogo.png", bg: "./locais/Vulcao.jpg", comum: "Fogo", raro: "Titânio", lendario: "Solar" },
+  { nome: "Pradaria", armadura: "./sprites/grama.png", bg: "./locais/Pradaria.jpg", comum: "Grama", raro: "Cristal", lendario: "Opala" },
+  { nome: "Oceano", armadura: "./sprites/agua.png", bg: "./locais/Atlantis.jpg", comum: "Água", raro: "Coral", lendario: "Permafrost" },
+  { nome: "Vale do Vento", armadura: "./sprites/ar.png", bg: "./locais/aether.jpg", comum: "Ar", raro: "Luz", lendario: "Materia" },
+  { nome: "Teslanium", armadura: "./sprites/eletrico.png", bg: "./locais/Teslanium.jpg", comum: "Elétrico", raro: "Rocha", lendario: "Dravita" },
+  { nome: "Yharnam", armadura: "./sprites/sangue.png", bg: "./locais/yharnam.jpg", comum: "Sangue", raro: "Trevas", lendario: "Lua" }
+];
 
 let step = 0; 
 let indexes = [0, 0, 0];
@@ -105,7 +104,7 @@ let indexes = [0, 0, 0];
 const steps = [
 { label: "Escolha a Pele", sprites: skinSprites },
 { label: "Escolha o Cabelo", sprites: hairSprites },
-{ label: "Escolha a Armadura", sprites: armorSprites }
+{ label: "Escolha sua Origem", sprites: ORIGENS, isOrigem: true }
 ];
 
 function drawCharacter() {
@@ -114,7 +113,7 @@ ctx.clearRect(0, 0, skinCanvas.width, skinCanvas.height);
 const imagesToLoad = [
   steps[0].sprites[indexes[0]],
   steps[1].sprites[indexes[1]],
-  steps[2].sprites[indexes[2]]
+  steps[2].sprites[indexes[2]].armadura
 ];
 
 Promise.all(imagesToLoad.map(loadImage)).then(images => {
@@ -172,10 +171,46 @@ Promise.all([
 
 
 function updateStepUI() {
-document.getElementById("skinStepLabel").innerText = steps[step].label;
-document.getElementById("optionIndex").innerText = indexes[step] + 1;
+const stepData = steps[step];
+const locationBg = document.getElementById("locationBg");
+const infoEl = document.getElementById("originInfo");
+const charPreview = document.getElementById("characterPreview");
+
+document.getElementById("skinStepLabel").innerText = stepData.label;
+
+if (stepData.isOrigem) {
+  const origem = ORIGENS[indexes[step]];
+  document.getElementById("optionIndex").innerText = origem.nome;
+
+  if (locationBg) {
+    locationBg.src = origem.bg;
+    locationBg.style.display = "block";
+  }
+
+  if (charPreview) charPreview.style.display = "block";
+
+  if (infoEl) {
+    infoEl.innerHTML =
+      `<b>${origem.nome}</b><br>` +
+      `Comum 90%: <span style="color:#aaffaa">${origem.comum}</span> · ` +
+      `Raro 9,9%: <span style="color:#88ccff">${origem.raro}</span> · ` +
+      `Lendário 0,1%: <span style="color:#ffaa44">${origem.lendario}</span>`;
+    infoEl.style.display = "block";
+  }
+} else {
+  document.getElementById("optionIndex").innerText = indexes[step] + 1;
+
+  if (locationBg) locationBg.style.display = "none";
+  if (infoEl) {
+    infoEl.innerHTML = "";
+    infoEl.style.display = "none";
+  }
+}
+
 drawCharacter();
 }
+
+updateStepUI();
 
 function nextOption() {
 const list = steps[step].sprites;
@@ -198,7 +233,8 @@ if (step < 2) {
   const personagem = {
     skin: skinSprites[indexes[0]],
     cabelo: hairSprites[indexes[1]],
-    armadura: armorSprites[indexes[2]],
+    armadura: ORIGENS[indexes[2]].armadura,
+    origem: ORIGENS[indexes[2]].nome,
     inventario: []
   };
 
@@ -2252,12 +2288,12 @@ function encerrarBatalha(vitoria, fuga = false) {
 
   if (vitoria) {
     showBattleMessage("Vitória!");
-    // TODO (FASE 4): dar XP/dinheiro aqui
+   
   } else if (fuga) {
     showBattleMessage("Você fugiu da batalha...");
   } else {
     showBattleMessage("Você perdeu a batalha...");
-    // TODO (FASE 4): devolver o player pra um ponto seguro
+
   }
 
   setTimeout(() => {

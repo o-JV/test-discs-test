@@ -27,32 +27,37 @@
       </aside>
   
       <div id="personalizacaoContainer">
-        <p id="skinStepLabel">Escolha seu tom de pele</p>
-        <div class="skin-navigation">
-      <div class="seta seta-esquerda" onclick="previousOption()">
-  <img src="./assets/seta_escolha.png" class="layer main">
-  <img src="./assets/seta_escolha.png" class="layer trail1">
-  <img src="./assets/seta_escolha.png" class="layer trail2">
-  <img src="./assets/seta_escolha.png" class="layer trail3">
-</div>
+        <img id="locationBg" src="" alt="" style="display: none;">
 
-
-
-<canvas id="skinCanvas" width="96" height="96"></canvas>
-<div class="seta seta-direita" onclick="nextOption()">
-  <img src="./assets/seta_escolha.png" class="layer main">
-  <img src="./assets/seta_escolha.png" class="layer trail1">
-  <img src="./assets/seta_escolha.png" class="layer trail2">
-  <img src="./assets/seta_escolha.png" class="layer trail3">
-</div>
-
-
-
+        <div id="characterPreview">
+          <canvas id="skinCanvas" width="96" height="96"></canvas>
         </div>
-        <span id="optionIndex">1</span> 
-        <button id="btnConcluir" onclick="concluirPersonalizacao()">
-          Escolher este
-        </button>
+
+        <div id="customizationUI">
+          <p id="skinStepLabel">Escolha seu tom de pele</p>
+
+          <div class="skin-navigation">
+            <div class="seta seta-esquerda" onclick="previousOption()">
+              <img src="./assets/seta_escolha.png" class="layer main">
+              <img src="./assets/seta_escolha.png" class="layer trail1">
+              <img src="./assets/seta_escolha.png" class="layer trail2">
+              <img src="./assets/seta_escolha.png" class="layer trail3">
+            </div>
+
+            <span id="optionIndex">1</span>
+
+            <div class="seta seta-direita" onclick="nextOption()">
+              <img src="./assets/seta_escolha.png" class="layer main">
+              <img src="./assets/seta_escolha.png" class="layer trail1">
+              <img src="./assets/seta_escolha.png" class="layer trail2">
+              <img src="./assets/seta_escolha.png" class="layer trail3">
+            </div>
+          </div>
+
+          <small id="originInfo"></small>
+
+          <button id="btnConcluir" onclick="concluirPersonalizacao()">Escolher este</button>
+        </div>
       </div>
 
 
