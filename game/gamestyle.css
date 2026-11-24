@@ -738,6 +738,90 @@ border: none;
   background-image: url(../prologue/text-dialogue.png);
 }
 
+/* Estilos do Drag & Drop e Box */
+.monster-item-box {
+  background-color: rgba(255,255,255,0.1);
+  border: 2px solid #444;
+  border-radius: 8px;
+  padding: 10px;
+  cursor: grab;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.monster-item-box:active {
+  cursor: grabbing;
+}
+
+.monster-item-box:hover {
+  border-color: #c8ae06;
+  transform: scale(1.05);
+}
+
+.monster-item-box img {
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+}
+
+.monster-item-box p {
+  font-size: 12px;
+  color: #fff;
+  margin-top: 5px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+
+/* Slots da Equipe */
+.party-slot {
+  width: 90px;
+  height: 90px;
+  border: 2px dashed #666;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,0.05);
+  color: #555;
+  font-size: 12px;
+  transition: all 0.2s;
+}
+
+.party-slot.drag-over {
+  border-color: #4af;
+  background: rgba(68, 170, 255, 0.2);
+}
+
+.party-slot.filled {
+  border-style: solid;
+  border-color: #c8ae06;
+  background: rgba(200, 174, 6, 0.1);
+  cursor: grab;
+}
+
+.party-slot.filled:active {
+  cursor: grabbing;
+}
+
+.party-slot img {
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+}
+
+.party-slot p {
+  color: #fff;
+  font-size: 11px;
+  margin: 0;
+  text-align: center;
+}
+
 
 
 

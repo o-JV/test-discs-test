@@ -3,6 +3,9 @@ const estadoDoJogo = JSON.parse(localStorage.getItem("estadoDoJogo"));
 console.log("Estado carregado em game.html:", estadoDoJogo);
 
 let playerMonsters = []; 
+let equipeAtual = [];
+let idArrastando = null;
+let dragOrigemEquipe = null;
 
 
 const battleState = {
@@ -97,6 +100,26 @@ const ORIGENS = [
   { nome: "Teslanium", armadura: "./sprites/eletrico.png", bg: "./locais/Teslanium.jpg", comum: "Elétrico", raro: "Rocha", lendario: "Dravita" },
   { nome: "Yharnam", armadura: "./sprites/sangue.png", bg: "./locais/yharnam.jpg", comum: "Sangue", raro: "Trevas", lendario: "Lua" }
 ];
+
+const RARIDADE_ESTAGIO1 = { comum: 90, raro: 9.9, lendario: 0.1 };
+const BONUS_RARIDADE = { comum: 1, raro: 1.2, lendario: 1.5 };
+
+function sortearElementoDaOrigem(origem) {
+  const o = ORIGENS.find(x => x.nome === origem);
+  if (!o) return "Fogo";
+  const roll = Math.random() * 100;
+  if (roll < RARIDADE_ESTAGIO1.lendario) return o.lendario;
+  if (roll < RARIDADE_ESTAGIO1.lendario + RARIDADE_ESTAGIO1.raro) return o.raro;
+  return o.comum;
+}
+
+function getRaridade(elemento, origem) {
+  const o = ORIGENS.find(x => x.nome === origem);
+  if (!o) return "comum";
+  if (elemento === o.lendario) return "lendario";
+  if (elemento === o.raro) return "raro";
+  return "comum";
+}
 
 let step = 0; 
 let indexes = [0, 0, 0];
@@ -430,55 +453,25 @@ if (personagem.inventario) {
 
 
 
-// Mapeamento de armaduras para elementos
-const armorToElement = {
-"fogo.png": "Fogo",
-"grama.png": "Grama",
-"agua.png": "Água",
-"ar.png": "Ar",
-"eletrico.png": "Elétrico",
-"sangue.png": "Sangue",
-"materia.png": "Materia"
-};
-
-function getElementFromArmor(personagem) {
-if (!personagem || !personagem.armadura) return null;
-
-// Extrai o nome do arquivo da armadura
-const armorFile = personagem.armadura.split('/').pop();
-
-// Verifica se é uma armadura básica (não newgame+)
-return armorToElement[armorFile] || null;
-}
-
-
-
-
-
 function createMonster(personagem) {
-const elements = ['Fogo', 'Água', 'Ar', 'Elétrico', 'Grama', 'Sangue', 'Materia'];
-const armorElement = getElementFromArmor(personagem);
+  const origem = personagem.origem || "Vulcão";
+  const element = sortearElementoDaOrigem(origem);
+  const raridade = getRaridade(element, origem);
+  const bonus = BONUS_RARIDADE[raridade];
+  const size = Math.floor(Math.random() * 8) + 1;
 
-const element = armorElement || elements[Math.floor(Math.random() * elements.length)];
-
-const size = Math.floor(Math.random() * 8) + 1;
-const health = Math.floor(size * (1 + Math.random() * 1.1));
-const attack = Math.floor(size * (1 + Math.random() * 0.4));
-const defense = Math.floor(size * (1   + Math.random() * 0.2));
-const speed = Math.floor(size * (1 + Math.random() * 0.6));
-
-//mete um if player movement for estritamente igual a ↑↑↓↓←→BA os stats vai pra 15 tudo
-
-return {
-  element,
-  health,
-  size,
-  attack,
-  defense,
-  speed,
-  name: "",
-  sprite: ""
-};
+  return {
+    id: Date.now().toString() + Math.floor(Math.random() * 1000),
+    element,
+    raridade,
+    size,
+    health: Math.max(1, Math.floor(size * (1 + Math.random() * 1.1) * bonus)),
+    attack: Math.max(1, Math.floor(size * (1 + Math.random() * 0.4) * bonus)),
+    defense: Math.max(1, Math.floor(size * (1 + Math.random() * 0.2) * bonus)),
+    speed: Math.max(1, Math.floor(size * (1 + Math.random() * 0.6) * bonus)),
+    name: "",
+    sprite: ""
+  };
 }
 
 
@@ -582,20 +575,26 @@ alert("Monstro salvo com sucesso!");
 
 
 function updateMonsterPreview() {
-if (!currentMonster) return;
+  if (!currentMonster) return;
 
-// Atualiza os elementos do DOM com os status do monstro
-document.getElementById('monsterElementPreview').textContent = currentMonster.element;
-document.getElementById('monsterHealthPreview').textContent = currentMonster.health;
-document.getElementById('monsterSizePreview').textContent = currentMonster.size;
-document.getElementById('monsterAttackPreview').textContent = currentMonster.attack;
-document.getElementById('monsterDefensePreview').textContent = currentMonster.defense;
-document.getElementById('monsterSpeedPreview').textContent = currentMonster.speed;
+  document.getElementById('monsterElementPreview').textContent = currentMonster.element;
+  document.getElementById('monsterHealthPreview').textContent = currentMonster.health;
+  document.getElementById('monsterSizePreview').textContent = currentMonster.size;
+  document.getElementById('monsterAttackPreview').textContent = currentMonster.attack;
+  document.getElementById('monsterDefensePreview').textContent = currentMonster.defense;
+  document.getElementById('monsterSpeedPreview').textContent = currentMonster.speed;
 
-// Atualiza o sprite se existir
-if (currentMonster.sprite) {
-  document.getElementById('monsterSpritePreview').src = currentMonster.sprite;
-}
+  const raridadeEl = document.getElementById('monsterRarityPreview');
+  if (raridadeEl) {
+    const cores = { comum: '#aaa', raro: '#4af', lendario: '#fa4' };
+    const labels = { comum: 'Comum', raro: '★ Raro', lendario: '★★★ Lendário' };
+    raridadeEl.textContent = labels[currentMonster.raridade] || 'Comum';
+    raridadeEl.style.color = cores[currentMonster.raridade] || '#aaa';
+  }
+
+  if (currentMonster.sprite) {
+    document.getElementById('monsterSpritePreview').src = currentMonster.sprite;
+  }
 }
 
 
@@ -668,12 +667,30 @@ hideInventory();
 
 //ONLOAD
 
-
+function migrarPersonagemAntigo(personagem) {
+  if (!personagem.origem) {
+    const mapaArmaduraOrigem = {
+      "./sprites/fogo.png": "Vulcão",
+      "./sprites/grama.png": "Pradaria",
+      "./sprites/agua.png": "Oceano",
+      "./sprites/ar.png": "Vale do Vento",
+      "./sprites/eletrico.png": "Teslanium",
+      "./sprites/sangue.png": "Yharnam"
+    };
+    personagem.origem = mapaArmaduraOrigem[personagem.armadura] || "Vulcão";
+    const origemData = ORIGENS.find(o => o.nome === personagem.origem);
+    if (origemData) personagem.armadura = origemData.armadura;
+    localStorage.setItem("personagemCustomizado", JSON.stringify(personagem));
+    console.log("Personagem migrado pra sistema de origem:", personagem);
+  }
+  return personagem;
+}
 
 window.onload = () => {
   const salvo = localStorage.getItem("personagemCustomizado");
   if (salvo) {
-    const personagem = JSON.parse(salvo);
+    let personagem = JSON.parse(salvo);
+    personagem = migrarPersonagemAntigo(personagem);
     console.log("Personagem carregado:", personagem);
 
     loadPlayerMonsters(); // Carrega os monstros do jogador
@@ -709,66 +726,168 @@ window.onload = () => {
 
 
 function showMonstersMenu() {
-try {
-  // Carrega monstros atualizados
   loadPlayerMonsters();
-  
-  // Verifica se o elemento existe
-  const monstersList = document.getElementById('monstersList');
-  if (!monstersList) {
-    console.error("Elemento 'monstersList' não encontrado no HTML");
-    return;
-  }
-  
-  monstersList.innerHTML = '';
-  
-  if (playerMonsters.length === 0) {
-    monstersList.innerHTML = `
-      <div class="empty-message">
-        <p>Você precisa criar um monstro para observá-lo.</p>
 
-      </div>`;
-    document.getElementById('monstersModal').style.display = 'block';
-    return;
-  }
-  
-  playerMonsters.forEach((monster, index) => {
-    const monsterElement = document.createElement('div');
-    monsterElement.className = 'monster-item';
-    monsterElement.style.backgroundImage = "url('../prologue/text-dialogue.png')";
-    monsterElement.style.backgroundSize = 'cover';
-    monsterElement.style.padding = '15px';
-    monsterElement.style.marginBottom = '10px';
-    monsterElement.style.borderRadius = '5px';
-    monsterElement.style.border = '1px solid #444';
-    
-    monsterElement.innerHTML = `
-      <div style="display: flex; gap: 1em; align-items: center;">
-        <img src="${monster.sprite || 'placeholder.png'}" 
-             style="width:64px;height:64px;image-rendering:pixelated;">
-        <div>
-          <h3 style="margin:0;  "><strong>${monster.name || 'Sem nome'}</strong></h3>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px;">
-            <span>Elemento: <strong>${monster.element}</strong></span>
-             <span>Vida: <strong>${monster.health}</strong></span>
-            <span>Tamanho: <strong>${monster.size}</strong></span>
-            <span>Ataque: <strong>${monster.attack}</strong></span>
-            <span>Defesa: <strong>${monster.defense}</strong></span>
-            <span>Velocidade: <strong>${monster.speed}</strong></span>
-          </div>
-        </div>
-      </div>
-    `;
-    
-    monstersList.appendChild(monsterElement);
+  const personagemSalvo = localStorage.getItem("personagemCustomizado");
+  const personagem = personagemSalvo ? JSON.parse(personagemSalvo) : {};
+
+  let precisaSalvar = false;
+  playerMonsters.forEach(monstro => {
+    if (!monstro.id) {
+      monstro.id = Date.now().toString() + Math.floor(Math.random() * 1000);
+      precisaSalvar = true;
+    }
   });
-  
+  if (precisaSalvar) {
+    localStorage.setItem('playerMonsters', JSON.stringify(playerMonsters));
+  }
+
+  equipeAtual = Array.isArray(personagem.equipe) ? [...personagem.equipe] : [null, null, null];
+  while (equipeAtual.length < 3) equipeAtual.push(null);
+  equipeAtual = equipeAtual.slice(0, 3);
+
+  renderizarEquipe();
+  renderizarBox();
   document.getElementById('monstersModal').style.display = 'block';
-  
-} catch (error) {
-  console.error("Erro ao mostrar menu de monstros:", error);
-  alert("Ocorreu um erro ao carregar seus monstros.\nErro: " + error.message);
 }
+
+function renderizarEquipe() {
+  const container = document.getElementById('partySlots');
+  if (!container) return;
+  container.innerHTML = '';
+
+  for (let i = 0; i < 3; i++) {
+    const idMonstro = equipeAtual[i];
+    const monstro = playerMonsters.find(m => m.id === idMonstro);
+    const slot = document.createElement('div');
+    slot.className = 'party-slot';
+    slot.dataset.slotIndex = i;
+
+    slot.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      slot.classList.add('drag-over');
+    });
+    slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+    slot.addEventListener('drop', (event) => {
+      event.preventDefault();
+      slot.classList.remove('drag-over');
+      if (!idArrastando) return;
+
+      const destinoAtual = equipeAtual[i];
+      if (dragOrigemEquipe !== null && dragOrigemEquipe !== i) {
+        equipeAtual[dragOrigemEquipe] = destinoAtual;
+      }
+      equipeAtual[i] = idArrastando;
+      dragOrigemEquipe = null;
+      renderizarEquipe();
+      renderizarBox();
+    });
+
+    if (monstro) {
+      slot.classList.add('filled');
+      slot.innerHTML = `<img src="${monstro.sprite}" alt="${monstro.name}"><p>${monstro.name}</p>`;
+      slot.draggable = true;
+      slot.addEventListener('dragstart', () => {
+        idArrastando = monstro.id;
+        dragOrigemEquipe = i;
+      });
+      slot.addEventListener('dragend', () => {
+        idArrastando = null;
+        dragOrigemEquipe = null;
+      });
+      configurarHover(slot, monstro);
+    } else {
+      slot.innerHTML = '<span>Vazio</span>';
+    }
+
+    container.appendChild(slot);
+  }
+}
+
+function renderizarBox() {
+  const box = document.getElementById('monstersList');
+  if (!box) return;
+  box.innerHTML = '';
+
+  const naEquipe = equipeAtual.filter(id => id !== null);
+  const monstrosNaBox = playerMonsters.filter(m => !naEquipe.includes(m.id));
+
+  if (playerMonsters.length === 0) {
+    box.innerHTML = '<p style="color:#888; grid-column: 1 / -1; text-align:center;">Você não tem monstros.</p>';
+  } else if (monstrosNaBox.length === 0) {
+    box.innerHTML = '<p style="color:#888; grid-column: 1 / -1; text-align:center;">Todos os monstros estão na equipe.</p>';
+  } else {
+    monstrosNaBox.forEach(monstro => {
+      const el = document.createElement('div');
+      el.className = 'monster-item-box';
+      el.draggable = true;
+      el.innerHTML = `<img src="${monstro.sprite}" alt="${monstro.name}"><p>${monstro.name}</p>`;
+      el.addEventListener('dragstart', () => {
+        idArrastando = monstro.id;
+        dragOrigemEquipe = null;
+      });
+      el.addEventListener('dragend', () => {
+        idArrastando = null;
+        dragOrigemEquipe = null;
+      });
+      configurarHover(el, monstro);
+      box.appendChild(el);
+    });
+  }
+
+  box.ondragover = (event) => event.preventDefault();
+  box.ondrop = (event) => {
+    event.preventDefault();
+    if (!idArrastando) return;
+    const slotIndex = equipeAtual.indexOf(idArrastando);
+    if (slotIndex !== -1) {
+      equipeAtual[slotIndex] = null;
+      renderizarEquipe();
+      renderizarBox();
+    }
+  };
+}
+
+function configurarHover(elemento, monstro) {
+  elemento.addEventListener('mouseenter', () => {
+    const tooltip = document.getElementById('monsterTooltip');
+    if (!tooltip) return;
+    const corRaridade = monstro.raridade === 'lendario' ? '#fa4' : monstro.raridade === 'raro' ? '#4af' : '#ccc';
+    tooltip.innerHTML = `
+      <h4 style="margin: 0 0 5px 0; color: #c8ae06;">${monstro.name}</h4>
+      <div style="font-size: 12px; line-height: 1.4;">
+        <b>Elemento:</b> ${monstro.element}<br>
+        <b>Raridade:</b> <span style="color:${corRaridade}">${monstro.raridade || 'Comum'}</span><br>
+        <hr style="border-color: #444; margin: 5px 0;">
+        <b>Vida:</b> ${monstro.health}<br>
+        <b>Ataque:</b> ${monstro.attack}<br>
+        <b>Defesa:</b> ${monstro.defense}<br>
+        <b>Velocidade:</b> ${monstro.speed}
+      </div>`;
+    tooltip.style.display = 'block';
+  });
+
+  elemento.addEventListener('mousemove', (event) => {
+    const tooltip = document.getElementById('monsterTooltip');
+    if (!tooltip) return;
+    tooltip.style.left = (event.clientX + 15) + 'px';
+    tooltip.style.top = (event.clientY + 15) + 'px';
+  });
+
+  elemento.addEventListener('mouseleave', () => {
+    const tooltip = document.getElementById('monsterTooltip');
+    if (tooltip) tooltip.style.display = 'none';
+  });
+}
+
+function salvarEquipe() {
+  const personagemSalvo = localStorage.getItem("personagemCustomizado");
+  if (!personagemSalvo) return;
+
+  const personagem = JSON.parse(personagemSalvo);
+  personagem.equipe = equipeAtual;
+  localStorage.setItem("personagemCustomizado", JSON.stringify(personagem));
+  alert("Equipe salva com sucesso!");
 }
 
 

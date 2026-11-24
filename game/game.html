@@ -63,16 +63,36 @@
 
 
 
-      <!-- Modal de Monstros -->
+      <!-- Modal de Monstros (Box + Equipe) -->
 <div id="monstersModal" class="modal">
-  <div class="modal-content">
+  <div class="modal-content" style="max-width: 800px; width: 95%;">
     <span class="close" onclick="hideMonstersMenu()">&times;</span>
-    <h2>Seus Monstros</h2>
-    <div class="modal-list-container" id="monstersList">
-  
+
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <h2>Seus Monstros</h2>
+      <button onclick="salvarEquipe()" style="background: #4af; color: #000; border: none; padding: 5px 15px; border-radius: 5px; cursor: pointer; font-weight: bold;">Salvar Equipe</button>
+    </div>
+
+    <!-- Equipe (Top 3 slots) -->
+    <div style="margin-top: 15px;">
+      <h3 style="color: #fff; margin-bottom: 10px; font-size: 1.1em;">Equipe</h3>
+      <div id="partySlots" style="display: flex; gap: 10px; justify-content: center; padding: 10px; background: rgba(0,0,0,0.5); border-radius: 8px; border: 2px dashed #555;">
+        <!-- Os 3 slots são gerados via JS -->
+      </div>
+    </div>
+
+    <!-- Box (Todos os monstros) -->
+    <div style="margin-top: 20px;">
+      <h3 style="color: #fff; margin-bottom: 10px; font-size: 1.1em;">Monstros Criados</h3>
+      <div id="monstersList" class="modal-list-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 10px; min-height: 150px; background: #222; padding: 10px; border-radius: 8px;">
+        <!-- Os monstros são gerados via JS -->
+      </div>
     </div>
   </div>
 </div>
+
+<!-- Tooltip Flutuante -->
+<div id="monsterTooltip" style="display: none; position: fixed; background: rgba(0,0,0,0.95); color: white; padding: 10px; border-radius: 8px; border: 2px solid #c8ae06; pointer-events: none; z-index: 9999; width: 200px; font-family: 'MedievalSharp', cursive; box-shadow: 0 0 10px #000;"></div>
 
 <!-- Modal de Inventário -->
 <div id="inventoryModal" class="modal">
@@ -100,6 +120,7 @@
             <input type="text" id="monsterNameInput" placeholder="Nomeie seu monstro">
             <br>
             <p>Elemento: <span id="monsterElementPreview"></span></p>
+            <p>Raridade: <span id="monsterRarityPreview"></span></p>
             <p>Vida: <span id="monsterHealthPreview"></span></p>
             <p>Tamanho: <span id="monsterSizePreview"></span></p>
             <p>Ataque: <span id="monsterAttackPreview"></span></p>
