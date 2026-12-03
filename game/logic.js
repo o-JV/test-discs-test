@@ -1373,6 +1373,98 @@ return closestNPC;
     X: false
   };
 
+  let emCutscene = false;
+  let scriptAtual = null;
+  let npcCutsceneAtual = null;
+  let concluirDialogoCutscene = null;
+
+  function moverPara(personagem, targetX, targetY, velocidade = 2) {
+    return new Promise(resolve => {
+      const mover = () => {
+        if (!emCutscene) {
+          resolve();
+          return;
+        }
+
+        const dx = targetX - personagem.worldX;
+        const dy = targetY - personagem.worldY;
+        const distancia = Math.sqrt(dx * dx + dy * dy);
+
+        if (distancia < velocidade) {
+          personagem.worldX = targetX;
+          personagem.worldY = targetY;
+          if (personagem === player) {
+            mapOffsetX = player.worldX - canvas.width / 2;
+            mapOffsetY = player.worldY - canvas.height / 2;
+          }
+          resolve();
+          return;
+        }
+
+        const deltaX = (dx / distancia) * velocidade;
+        const deltaY = (dy / distancia) * velocidade;
+        personagem.worldX += deltaX;
+        personagem.worldY += deltaY;
+
+        if (personagem === player) {
+          mapOffsetX = player.worldX - canvas.width / 2;
+          mapOffsetY = player.worldY - canvas.height / 2;
+        }
+
+        if (Math.abs(dx) > Math.abs(dy)) {
+          personagem.direction = dx > 0 ? 'right' : 'left';
+        } else {
+          personagem.direction = dy > 0 ? 'down' : 'up';
+        }
+
+        requestAnimationFrame(mover);
+      };
+
+      mover();
+    });
+  }
+
+  async function rodarCutscene(script, callbackFinal) {
+    if (emCutscene) return;
+
+    emCutscene = true;
+    scriptAtual = script;
+    for (const key in keys) keys[key] = false;
+
+    for (const passo of scriptAtual) {
+      if (!emCutscene) break;
+
+      if (passo.tipo === 'esperar') {
+        await new Promise(resolve => setTimeout(resolve, passo.tempo));
+      } else if (passo.tipo === 'moverPlayer') {
+        await moverPara(player, passo.x * tileSize, passo.y * tileSize, passo.velocidade || 2);
+      } else if (passo.tipo === 'moverNPC') {
+        const npcAlvo = npcs.find(npc => npc.name === passo.nome);
+        if (npcAlvo) {
+          await moverPara(npcAlvo, passo.x * tileSize, passo.y * tileSize, passo.velocidade || 2);
+        }
+      } else if (passo.tipo === 'falar') {
+        npcCutsceneAtual = {
+          name: passo.nome,
+          isTalking: true,
+          currentDialog: 0,
+          dialog: [passo.texto],
+          _ultimoDialogoProcessado: -1
+        };
+
+        await new Promise(resolve => {
+          concluirDialogoCutscene = resolve;
+        });
+        npcCutsceneAtual = null;
+        concluirDialogoCutscene = null;
+      }
+    }
+
+    emCutscene = false;
+    scriptAtual = null;
+    if (callbackFinal) callbackFinal();
+  }
+
   function resizeCanvas() {
     canvas.width = canvas.clientWidth;
     canvas.height = canvas.clientHeight;
@@ -1386,7 +1478,7 @@ return closestNPC;
   window.addEventListener('keydown', e => {
     const key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
 
-    if (keys.hasOwnProperty(key) && !isMoving && !npcs.some(npc => npc.isTalking) && !sistemaDialogo.isTalking) {
+    if (keys.hasOwnProperty(key) && !isMoving && !npcs.some(npc => npc.isTalking) && !sistemaDialogo.isTalking && !emCutscene) {
         keys[key] = true;
         
         if (key === 'ArrowUp' || key === 'W') player.direction = 'up';
@@ -1411,6 +1503,11 @@ return closestNPC;
         
         tryToMove();
     } 
+    else if (e.key === ' ' && !e.repeat && npcCutsceneAtual && npcCutsceneAtual.isTalking) {
+        e.preventDefault();
+        npcCutsceneAtual.isTalking = false;
+        if (concluirDialogoCutscene) concluirDialogoCutscene();
+    }
     else if ((e.key === ' ' || e.key === 'Space') && (npcs.some(npc => npc.isTalking) || sistemaDialogo.isTalking)) {
         if (sistemaDialogo.isTalking) {
             sistemaDialogo.currentDialog++;
@@ -1873,11 +1970,12 @@ const mapas = {
       worldY: 4 * tileSize,
       id: "director_first_meet",
       dialog: [
-        "Ah, você finalmente chegou! Ouvi dizer que o Professor já te entregou seu primeiro Disco.",
+        "Ah, você finalmente chegou!",
+        "Estou feliz de ver que tem diversos novatos esse ano!",
         "Se prove digno de ser o herói do nosso universo!",
-        "Como você já criou seu primeiro monstro, tome mais um Disco de Batalha. Você vai precisar montar uma equipe forte.",
+        "Tome um Disco de Batalha. Você vai precisar montar uma equipe forte.",
         "Na natureza, monstros selvagens dropam Fragmentos de Disco. Junte 10 e crie novos aliados.",
-        "Vá para a Pradaria ao Leste do Castelo e treine suas habilidades. O Guardião Ancestral aguarda por você!",
+        "Vá para a Pradaria ao Leste do Castelo e treine suas habilidades.",
         function() {
           const givenDisks = JSON.parse(localStorage.getItem('givenDisks')) || {};
           
@@ -2031,6 +2129,28 @@ mapaImg.onload = () => {
   mapOffsetX = player.worldX - canvas.width / 2;
   mapOffsetY = player.worldY - canvas.height / 2;
 };
+
+if (nome === "Castelo Real" && !localStorage.getItem('viuCutsceneGuarda')) {
+  const iniciarCutsceneGuarda = () => {
+    if (mapaAtual !== nome || localStorage.getItem('viuCutsceneGuarda')) return;
+    if (sistemaDialogo.isTalking || npcs.some(npc => npc.isTalking)) {
+      setTimeout(iniciarCutsceneGuarda, 500);
+      return;
+    }
+
+    rodarCutscene([
+      { tipo: 'moverNPC', nome: 'Guarda Arthur', x: 16, y: 15, velocidade: 3 },
+      { tipo: 'esperar', tempo: 500 },
+      { tipo: 'falar', nome: 'Guarda Arthur', texto: 'Espere aí, recruta! O Diretor quer falar com você imediatamente.' },
+      { tipo: 'moverNPC', nome: 'Guarda Arthur', x: 13, y: 14, velocidade: 2 }
+    ], () => {
+      localStorage.setItem('viuCutsceneGuarda', 'true');
+      console.log("Cutscene finalizada!");
+    });
+  };
+
+  setTimeout(iniciarCutsceneGuarda, 1500);
+}
 }
 
 // Chamada inicial
@@ -2975,7 +3095,7 @@ function podeAndar(newX, newY) {
 
   
   function tryToMove() {
-    if (isMoving || npcs.some(npc => npc.isTalking) || sistemaDialogo.isTalking) return;
+    if (isMoving || npcs.some(npc => npc.isTalking) || sistemaDialogo.isTalking || emCutscene) return;
 
     let dx = 0;
     let dy = 0;
@@ -3184,6 +3304,8 @@ if (talkingNPC) {
 showDialog(talkingNPC);
 } else if (sistemaDialogo.isTalking) {
 showDialog(sistemaDialogo);
+} else if (npcCutsceneAtual && npcCutsceneAtual.isTalking) {
+showDialog(npcCutsceneAtual);
 }}
   }
 
