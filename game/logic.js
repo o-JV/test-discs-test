@@ -1,3 +1,4 @@
+console.log = function() {};
 
 const estadoDoJogoSalvo = localStorage.getItem("estadoDoJogo");
 if (!estadoDoJogoSalvo) {
@@ -190,20 +191,6 @@ img,
 }
 
 
-function loadImage(src) {
-console.log("Carregando:", src);
-return new Promise((resolve, reject) => {
-  const img = new Image();
-  img.src = src + "?v=" + Date.now(); 
-  img.onload = () => resolve(img);
-  img.onerror = (err) => {
-    console.error("Erro ao carregar imagem:", src);
-    reject(err);
-  };
-});
-}
-
-
 function gerarMiniaturaAvatar(personagem) {
 const avatarCanvas = document.createElement("canvas");
 avatarCanvas.width = 32;
@@ -383,10 +370,6 @@ if (personagem) {
 } else {
   console.error("Personagem não encontrado no localStorage");
 }
-}
-
-function hideInventory() {
-document.getElementById('inventoryModal').style.display = 'none';
 }
 
 function updateInventoryUI(personagem) {
@@ -2482,7 +2465,9 @@ function calcularMultiplicadorDeTipo(tipoAtacante, tipoDefensor) {
                             };
 
   // Retorna o multiplicador ou 1 se o tipo não estiver na tabela
-  return tabelaDeTipos[tipoAtacante]?.[tipoDefensor] || 1;
+const multiplicador = tabelaDeTipos[tipoAtacante]?.[tipoDefensor];
+return multiplicador ?? 1;
+
 }
 
 
@@ -3083,22 +3068,6 @@ function atualizarInterfaceBatalha() {
 
 
 
-function podeAndar(newX, newY) {
-  const col = Math.floor(newX / tileSize);
-  const row = Math.floor(newY / tileSize);
-
-  return (
-    row >= 0 &&
-    col >= 0 &&
-    row < colisaoMapa.length &&
-    col < colisaoMapa[0].length &&
-    (colisaoMapa[row][col] === 0 || colisaoMapa[row][col] === 2) // Permite andar em áreas de encontro
-  );
-}
-
-
-
-  
   function tryToMove() {
     if (isMoving || npcs.some(npc => npc.isTalking) || sistemaDialogo.isTalking || emCutscene) return;
 

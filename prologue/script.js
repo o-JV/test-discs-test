@@ -1,3 +1,5 @@
+console.log = function() {};
+
 const prologueText = {
   prologue1: "Prólogo:\nO sol brilhava intensamente sobre a Academia... lançando seus raios dourados sobre o imponente edifício e criando um espetáculo de luz e sombras no amplo pátio.\nEra um dia claro e ensolarado, com uma leve brisa que balançava as folhas das árvores que ladeavam o caminho até a entrada da academia.\nO céu azul sem nuvens parecia prometer um dia de grandes começos e novas oportunidades.",
   prologue2: "O pátio da academia estava vibrante de atividade.\nAlunos de diversas idades e origens se reuniam, formando grupos animados enquanto trocavam sorrisos e conversas animadas.\nO ambiente estava repleto de uma energia contagiante, e o som de risos e murmúrios preenchia o ar, misturando-se com o canto alegre dos pássaros que voavam sobre o campus.",
@@ -194,17 +196,22 @@ document.getElementById("startBtn").onclick = () => {
   }
 };
 
-const skin = JSON.parse(localStorage.getItem("personagem"));
-
 document.addEventListener("contextmenu", function (e) {
   e.preventDefault();
 });
 
 document.getElementById("resetBtn").onclick = () => {
-  // Pergunta se o jogador tem certeza (boa prática)
-  if (confirm("Tem certeza que deseja apagar TODO o seu progresso? Isso não pode ser desfeito.")) {
-    localStorage.clear(); // Limpa ABSOLUTAMENTE TUDO (saves, energia, monstros, etc.)
-    location.reload();    // Só recarrega DEPOIS de limpar tudo
+  if (confirm("Tem certeza que deseja apagar TODO o seu progresso?")) {
+    // Lista de TUDO que o jogo salva
+    const chavesDoJogo = [
+      "estadoDoJogo", "personagemCustomizado", "playerMonsters",
+      "gameData", "ultimaPosicao", "givenDisks", "jaJogouIntro"
+    ];
+
+    chavesDoJogo.forEach(chave => localStorage.removeItem(chave));
+    localStorage.removeItem("personagem"); // Chave antiga que sobrou
+
+    location.reload();
   }
 };
 
