@@ -3,6 +3,34 @@ const estadoDoJogo = JSON.parse(localStorage.getItem("estadoDoJogo"));
 console.log("Estado carregado em game.html:", estadoDoJogo);
 
 let playerMonsters = []; 
+const sistemaDialogo = {
+  name: "Narrador",
+  isTalking: false,
+  currentDialog: 0,
+  dialog: []
+};
+
+function iniciarDialogoDeSistema(textos) {
+  sistemaDialogo.dialog = textos;
+  sistemaDialogo.currentDialog = 0;
+  sistemaDialogo.isTalking = true;
+}
+
+function mostrarIntroducaoInicial() {
+  const jaJogou = localStorage.getItem('jaJogouIntro');
+  if (jaJogou) return;
+
+  setTimeout(() => {
+    iniciarDialogoDeSistema([
+      "Após a cerimônia no pátio e a aula com o Professor, você finalmente deu seus primeiros passos como um Herói.",
+      "Seu primeiro monstro foi criado com sucesso usando o Disco de Batalha.",
+      "O Diretor da Academia pediu para que você o procure em seu escritório no Castelo Real.",
+      "DICA: Use as setas ou WASD para andar. Aperte 'X' perto do Diretor para conversar."
+    ]);
+    localStorage.setItem('jaJogouIntro', 'true');
+  }, 1000);
+}
+
 let equipeAtual = [];
 let idArrastando = null;
 let dragOrigemEquipe = null;
@@ -12,7 +40,10 @@ const battleState = {
   ativa: false,
   playerMonster: null,
   monstroSelvagem: null,
-  turnoJogador: true
+  turnoJogador: true,
+  equipe: [],
+  indiceAtual: 0,
+  isShrineBattle: false
 };
 
 const battleUI = document.getElementById('battleUI');
@@ -249,32 +280,33 @@ indexes[step] = (indexes[step] - 1 + list.length) % list.length;
 updateStepUI();
 }
 function concluirPersonalizacao() {
-if (step < 2) {
-  step++;
-  updateStepUI();
-} else {
-  const personagem = {
-    skin: skinSprites[indexes[0]],
-    cabelo: hairSprites[indexes[1]],
-    armadura: ORIGENS[indexes[2]].armadura,
-    origem: ORIGENS[indexes[2]].nome,
-    inventario: []
-  };
+  if (step < 2) {
+    step++;
+    updateStepUI();
+  } else {
+    const personagem = {
+      skin: skinSprites[indexes[0]],
+      cabelo: hairSprites[indexes[1]],
+      armadura: ORIGENS[indexes[2]].armadura,
+      origem: ORIGENS[indexes[2]].nome,
+      inventario: []
+    };
 
-  localStorage.setItem("personagemCustomizado", JSON.stringify(personagem));
+    localStorage.setItem("personagemCustomizado", JSON.stringify(personagem));
 
-  const container = document.getElementById("personalizacaoContainer");
-  if (container) {
-    container.remove();
+    const container = document.getElementById("personalizacaoContainer");
+    if (container) {
+      container.remove();
+    }
+
+    gerarMiniaturaAvatar(personagem);
+    document.getElementById("gameContent").classList.remove("hidden");
+
+    iniciarJogo(personagem);
+
+    localStorage.removeItem('jaJogouIntro');
+    mostrarIntroducaoInicial();
   }
-
-  gerarMiniaturaAvatar(personagem);
-  document.getElementById("gameContent").classList.remove("hidden");
-
-  iniciarJogo(personagem);
-
-  alert("Personalização concluída! Dados salvos.");
-}
 }
 
 
@@ -353,32 +385,178 @@ document.getElementById('inventoryModal').style.display = 'none';
 }
 
 function updateInventoryUI(personagem) {
-console.log("Atualizando UI do inventário", personagem); // Debug
+  const inventoryItems = document.getElementById('inventoryItems');
+  inventoryItems.innerHTML = '';
 
-const inventoryItems = document.getElementById('inventoryItems');
-inventoryItems.innerHTML = '';
+  if (!personagem.inventario || personagem.inventario.length === 0) {
+    return;
+  }
 
-if (!personagem.inventario || personagem.inventario.length === 0) {
-  console.log("Inventário vazio"); // Debug
-  return;
+  personagem.inventario.forEach((item, index) => {
+    const itemElement = document.createElement('div');
+    itemElement.className = 'inventory-item';
+    
+    const quantidadeBadge = item.quantity > 1 || (item.id === 'fragmento_disco' && item.quantity === 1)
+      ? `<span style="color: #ffcc00; font-size: 14px; margin-left: 10px; font-weight: bold;">x${item.quantity}</span>`
+      : '';
+
+    // Lógica especial para o Fragmento de Disco
+    let botaoExtra = '';
+    if (item.id === 'fragmento_disco') {
+      if (item.quantity >= 10) {
+        botaoExtra = `<button class="use-button" style="color: #4af;" onclick="trocarFragmentosPorDisco()">Criar Disco</button>`;
+      } else {
+        botaoExtra = `<span style="font-size: 12px; color: #888; margin-left: 10px;">(Faltam ${10 - item.quantity})</span>`;
+      }
+    } else if (item.usable) {
+      botaoExtra = `<button class="use-button" onclick="useItem(${index})">Usar</button>`;
+    }
+
+    itemElement.innerHTML =  `
+     <div class="item-header">
+      <img src="${item.icon}" alt="${item.name}" class="item-icon" style="${item.id === 'fragmento_disco' ? 'image-rendering: pixelated;' : ''}">
+      <h3 class="item-name">${item.name} ${quantidadeBadge}</h3>
+      ${botaoExtra}
+    </div>
+    <p class="item-description">${item.description}</p>
+  `;
+    inventoryItems.appendChild(itemElement);
+  });
 }
 
-console.log("Itens no inventário:", personagem.inventario); // Debug
+function trocarFragmentosPorDisco() {
+  const personagemSalvo = localStorage.getItem("personagemCustomizado");
+  if (!personagemSalvo) return;
 
-personagem.inventario.forEach((item, index) => {
-  console.log(`Item ${index}:`, item); // Debug
-  const itemElement = document.createElement('div');
-  itemElement.className = 'inventory-item';
-  itemElement.innerHTML =  `
-   <div class="item-header">
-    <img src="${item.icon}" alt="${item.name}" class="item-icon">
-    <h3 class="item-name">${item.name}</h3>
-    ${item.usable ? `<button class="use-button" onclick="useItem(${index})">Usar</button>` : ''}
-  </div>
-  <p class="item-description">${item.description}</p>
-`;
-  inventoryItems.appendChild(itemElement);
-});
+  const personagem = JSON.parse(personagemSalvo);
+  const fragIndex = personagem.inventario.findIndex(i => i.id === 'fragmento_disco');
+
+  if (fragIndex !== -1 && personagem.inventario[fragIndex].quantity >= 10) {
+    // Tira 10 fragmentos
+    personagem.inventario[fragIndex].quantity -= 10;
+
+    // Se zerar, remove o item do inventário
+    if (personagem.inventario[fragIndex].quantity === 0) {
+      personagem.inventario.splice(fragIndex, 1);
+    }
+
+    // Adiciona o disco de batalha
+    personagem.inventario.push({
+      id: 'battle_disk',
+      name: 'Disco de Batalha',
+      description: 'Permite criar e invocar monstros',
+      icon: './assets/icons8-disk-48-item.png',
+      usable: true,
+      onUse: 'battleDiskUse'
+    });
+
+    localStorage.setItem("personagemCustomizado", JSON.stringify(personagem));
+    alert("Você juntou 10 fragmentos e criou um Disco de Batalha!");
+    showInventory(); // Atualiza a tela na hora
+  }
+}
+
+
+
+
+
+
+
+function adicionarFragmento(qtd) {
+  const personagemSalvo = localStorage.getItem("personagemCustomizado");
+  if (!personagemSalvo) return;
+
+  const personagem = JSON.parse(personagemSalvo);
+  if (!personagem.inventario) personagem.inventario = [];
+
+  const fragmento = personagem.inventario.find(item => item.id === 'fragmento_disco');
+  if (fragmento) {
+    fragmento.quantity = (Number(fragmento.quantity) || 0) + qtd;
+  } else {
+    personagem.inventario.push({
+      id: 'fragmento_disco',
+      name: 'Fragmento de Disco',
+      description: 'Um pedaço quebrado de um disco de batalha. Junte 10 para formar um novo.',
+      icon: './assets/fragmento.png',
+      quantity: qtd,
+      usable: false
+    });
+  }
+
+  localStorage.setItem("personagemCustomizado", JSON.stringify(personagem));
+}
+
+function animarDropFragmento(qtd) {
+  const enemySprite = document.getElementById('enemySprite');
+  const bagButton = document.getElementById('miniatura_inventario');
+
+  const atualizarInventarioSeAberto = () => {
+    const inventoryModal = document.getElementById('inventoryModal');
+    if (inventoryModal && inventoryModal.style.display === 'block') {
+      showInventory();
+    }
+  };
+
+  if (!enemySprite || !bagButton) {
+    adicionarFragmento(qtd);
+    atualizarInventarioSeAberto();
+    return;
+  }
+
+  const startRect = enemySprite.getBoundingClientRect();
+  const endRect = bagButton.getBoundingClientRect();
+  
+  const drop = document.createElement('div');
+  const fragImg = document.createElement('img');
+  const textQtd = document.createElement('div');
+
+  // Inicia GRANDE e no meio do inimigo
+  drop.style.position = 'fixed';
+  drop.style.left = `${startRect.left + startRect.width / 2 - 32}px`; // Centraliza o 64px
+  drop.style.top = `${startRect.top + startRect.height / 2 - 32}px`;
+  drop.style.width = '64px'; // Tamanho maior pra dar destaque
+  drop.style.height = '64px';
+  drop.style.zIndex = '9999';
+  drop.style.transition = 'all 1.2s cubic-bezier(0.2, 0.8, 0.2, 1)'; // Animação mais fluida
+  drop.style.pointerEvents = 'none';
+  drop.style.filter = 'drop-shadow(0px 0px 10px #ffcc00)'; // Brilho amarelo
+
+  fragImg.src = './assets/fragmento.png';
+  fragImg.alt = '';
+  fragImg.style.width = '100%';
+  fragImg.style.height = '100%';
+  fragImg.style.imageRendering = 'pixelated';
+  drop.appendChild(fragImg);
+
+  textQtd.textContent = `+${qtd}`;
+  textQtd.style.position = 'absolute';
+  textQtd.style.top = '-25px';
+  textQtd.style.left = '50%';
+  textQtd.style.transform = 'translateX(-50%)';
+  textQtd.style.color = '#ffcc00';
+  textQtd.style.fontWeight = 'bold';
+  textQtd.style.textShadow = '2px 2px 0px #000';
+  textQtd.style.fontSize = '24px';
+  drop.appendChild(textQtd);
+  document.body.appendChild(drop);
+
+  // Dá um "pulinho" inicial e depois voa pra bolsa
+  setTimeout(() => {
+    drop.style.transform = 'scale(1.2)';
+  }, 100);
+
+  setTimeout(() => {
+    drop.style.left = `${endRect.left + endRect.width / 2 - 16}px`;
+    drop.style.top = `${endRect.top + endRect.height / 2 - 16}px`;
+    drop.style.transform = 'scale(0.1) rotate(360deg)'; // Gira enquanto voa
+    drop.style.opacity = '0';
+  }, 600); // Espera meio segundo antes de voar
+
+  setTimeout(() => {
+    drop.remove();
+    adicionarFragmento(qtd);
+    atualizarInventarioSeAberto();
+  }, 1800); // Tempo total da animação
 }
 
 
@@ -458,7 +636,7 @@ function createMonster(personagem) {
   const element = sortearElementoDaOrigem(origem);
   const raridade = getRaridade(element, origem);
   const bonus = BONUS_RARIDADE[raridade];
-  const size = Math.floor(Math.random() * 8) + 1;
+  const size = Math.floor(Math.random() * 7) + 3;
 
   return {
     id: Date.now().toString() + Math.floor(Math.random() * 1000),
@@ -513,6 +691,12 @@ if (!personagem) {
   return;
 }
 
+const temDisco = personagem.inventario && personagem.inventario.some(item => item.id === 'battle_disk');
+if (!temDisco) {
+  alert("Você não tem nenhum Disco de Batalha! Fale com o Diretor no Castelo.");
+  return;
+}
+
 console.log("Armadura do personagem:", personagem.armadura); // Debug
 
 // Esconde outros menus se necessário
@@ -536,35 +720,47 @@ document.getElementById('createMonsterModal').style.display = 'none';
 
 
 function saveMonster() {
-const nameInput = document.getElementById('monsterNameInput');
-if (nameInput.value.trim() === '') {
-  alert("Por favor, dê um nome ao seu monstro!");
-  return;
-}
+  const nameInput = document.getElementById('monsterNameInput');
+  if (nameInput.value.trim() === '') {
+    alert("Por favor, dê um nome ao seu monstro!");
+    return;
+  }
 
-if (!currentMonster.sprite) {
-  alert("Por favor, faça upload de um sprite para seu monstro!");
-  return;
-}
+  if (!currentMonster.sprite) {
+    alert("Por favor, faça upload de um sprite para seu monstro!");
+    return;
+  }
 
-// Carrega monstros existentes do localStorage
-const savedMonsters = localStorage.getItem('playerMonsters');
-playerMonsters = savedMonsters ? JSON.parse(savedMonsters) : [];
+  const savedMonsters = localStorage.getItem('playerMonsters');
+  playerMonsters = savedMonsters ? JSON.parse(savedMonsters) : [];
+  currentMonster.name = nameInput.value.trim();
+  playerMonsters.push(currentMonster);
+  localStorage.setItem('playerMonsters', JSON.stringify(playerMonsters));
 
-// Adiciona o novo monstro
-currentMonster.name = nameInput.value.trim();
-playerMonsters.push(currentMonster);
+  const personagemSalvo = localStorage.getItem("personagemCustomizado");
+  if (personagemSalvo) {
+    const personagem = JSON.parse(personagemSalvo);
+    if (personagem.inventario) {
+      const discoIndex = personagem.inventario.findIndex(item => item.id === 'battle_disk');
 
-// Salva no localStorage
-localStorage.setItem('playerMonsters', JSON.stringify(playerMonsters));
+      if (discoIndex !== -1) {
+        personagem.inventario.splice(discoIndex, 1);
+        localStorage.setItem("personagemCustomizado", JSON.stringify(personagem));
 
-// Limpa os inputs
-nameInput.value = '';
-document.getElementById('monsterSpriteUpload').value = '';
-document.getElementById('monsterSpritePreview').src = '';
+        const inventoryModal = document.getElementById('inventoryModal');
+        if (inventoryModal && inventoryModal.style.display === 'block') {
+          showInventory();
+        }
+      }
+    }
+  }
 
-hideCreateMonsterMenu();
-alert("Monstro salvo com sucesso!");
+  nameInput.value = '';
+  document.getElementById('monsterSpriteUpload').value = '';
+  document.getElementById('monsterSpritePreview').src = '';
+
+  hideCreateMonsterMenu();
+  alert(`Monstro ${currentMonster.name} salvo com sucesso!\n(1 Disco de Batalha foi consumido)`);
 }
 
 
@@ -704,6 +900,7 @@ window.onload = () => {
 
     iniciarJogo(personagem);
     gerarMiniaturaAvatar(personagem);
+    mostrarIntroducaoInicial();
   }
 };
 
@@ -746,12 +943,24 @@ function showMonstersMenu() {
   while (equipeAtual.length < 3) equipeAtual.push(null);
   equipeAtual = equipeAtual.slice(0, 3);
 
-  renderizarEquipe();
-  renderizarBox();
+  const isLocked = battleState.ativa;
+  const btnSalvar = document.getElementById('btnSalvarEquipe');
+  if (btnSalvar) {
+    btnSalvar.disabled = isLocked;
+    btnSalvar.style.opacity = isLocked ? '0.5' : '1';
+    btnSalvar.style.cursor = isLocked ? 'not-allowed' : 'pointer';
+    btnSalvar.textContent = isLocked ? 'Bloqueado em Batalha' : 'Salvar Equipe';
+  }
+
+  const aviso = document.getElementById('avisoBatalha');
+  if (aviso) aviso.style.display = isLocked ? 'block' : 'none';
+
+  renderizarEquipe(isLocked);
+  renderizarBox(isLocked);
   document.getElementById('monstersModal').style.display = 'block';
 }
 
-function renderizarEquipe() {
+function renderizarEquipe(isLocked = false) {
   const container = document.getElementById('partySlots');
   if (!container) return;
   container.innerHTML = '';
@@ -763,38 +972,45 @@ function renderizarEquipe() {
     slot.className = 'party-slot';
     slot.dataset.slotIndex = i;
 
-    slot.addEventListener('dragover', (event) => {
-      event.preventDefault();
-      slot.classList.add('drag-over');
-    });
-    slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
-    slot.addEventListener('drop', (event) => {
-      event.preventDefault();
-      slot.classList.remove('drag-over');
-      if (!idArrastando) return;
+    if (!isLocked) {
+      slot.addEventListener('dragover', (event) => {
+        if (battleState.ativa) return;
+        event.preventDefault();
+        slot.classList.add('drag-over');
+      });
+      slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+      slot.addEventListener('drop', (event) => {
+        event.preventDefault();
+        slot.classList.remove('drag-over');
+        if (battleState.ativa || !idArrastando) return;
 
-      const destinoAtual = equipeAtual[i];
-      if (dragOrigemEquipe !== null && dragOrigemEquipe !== i) {
-        equipeAtual[dragOrigemEquipe] = destinoAtual;
-      }
-      equipeAtual[i] = idArrastando;
-      dragOrigemEquipe = null;
-      renderizarEquipe();
-      renderizarBox();
-    });
+        const destinoAtual = equipeAtual[i];
+        if (dragOrigemEquipe !== null && dragOrigemEquipe !== i) {
+          equipeAtual[dragOrigemEquipe] = destinoAtual;
+        }
+        equipeAtual[i] = idArrastando;
+        dragOrigemEquipe = null;
+        renderizarEquipe();
+        renderizarBox();
+      });
+    }
 
     if (monstro) {
       slot.classList.add('filled');
       slot.innerHTML = `<img src="${monstro.sprite}" alt="${monstro.name}"><p>${monstro.name}</p>`;
-      slot.draggable = true;
-      slot.addEventListener('dragstart', () => {
-        idArrastando = monstro.id;
-        dragOrigemEquipe = i;
-      });
-      slot.addEventListener('dragend', () => {
-        idArrastando = null;
-        dragOrigemEquipe = null;
-      });
+      if (!isLocked) {
+        slot.draggable = true;
+        slot.addEventListener('dragstart', () => {
+          idArrastando = monstro.id;
+          dragOrigemEquipe = i;
+        });
+        slot.addEventListener('dragend', () => {
+          idArrastando = null;
+          dragOrigemEquipe = null;
+        });
+      } else {
+        slot.style.cursor = 'default';
+      }
       configurarHover(slot, monstro);
     } else {
       slot.innerHTML = '<span>Vazio</span>';
@@ -804,7 +1020,7 @@ function renderizarEquipe() {
   }
 }
 
-function renderizarBox() {
+function renderizarBox(isLocked = false) {
   const box = document.getElementById('monstersList');
   if (!box) return;
   box.innerHTML = '';
@@ -820,32 +1036,43 @@ function renderizarBox() {
     monstrosNaBox.forEach(monstro => {
       const el = document.createElement('div');
       el.className = 'monster-item-box';
-      el.draggable = true;
       el.innerHTML = `<img src="${monstro.sprite}" alt="${monstro.name}"><p>${monstro.name}</p>`;
-      el.addEventListener('dragstart', () => {
-        idArrastando = monstro.id;
-        dragOrigemEquipe = null;
-      });
-      el.addEventListener('dragend', () => {
-        idArrastando = null;
-        dragOrigemEquipe = null;
-      });
+      if (!isLocked) {
+        el.draggable = true;
+        el.addEventListener('dragstart', () => {
+          idArrastando = monstro.id;
+          dragOrigemEquipe = null;
+        });
+        el.addEventListener('dragend', () => {
+          idArrastando = null;
+          dragOrigemEquipe = null;
+        });
+      } else {
+        el.style.cursor = 'default';
+      }
       configurarHover(el, monstro);
       box.appendChild(el);
     });
   }
 
-  box.ondragover = (event) => event.preventDefault();
-  box.ondrop = (event) => {
-    event.preventDefault();
-    if (!idArrastando) return;
-    const slotIndex = equipeAtual.indexOf(idArrastando);
-    if (slotIndex !== -1) {
-      equipeAtual[slotIndex] = null;
-      renderizarEquipe();
-      renderizarBox();
-    }
-  };
+  if (!isLocked) {
+    box.ondragover = (event) => {
+      if (!battleState.ativa) event.preventDefault();
+    };
+    box.ondrop = (event) => {
+      event.preventDefault();
+      if (battleState.ativa || !idArrastando) return;
+      const slotIndex = equipeAtual.indexOf(idArrastando);
+      if (slotIndex !== -1) {
+        equipeAtual[slotIndex] = null;
+        renderizarEquipe();
+        renderizarBox();
+      }
+    };
+  } else {
+    box.ondragover = null;
+    box.ondrop = null;
+  }
 }
 
 function configurarHover(elemento, monstro) {
@@ -881,6 +1108,11 @@ function configurarHover(elemento, monstro) {
 }
 
 function salvarEquipe() {
+  if (battleState.ativa) {
+    alert("Não é possível alterar a equipe durante uma batalha.");
+    return;
+  }
+
   const personagemSalvo = localStorage.getItem("personagemCustomizado");
   if (!personagemSalvo) return;
 
@@ -937,10 +1169,41 @@ function iniciarJogo(personagem) {
   const tileSize = 32;
   const ctx = canvas.getContext('2d');
   const dadosSalvos = carregarPosicao();
+  const gameDataSalvo = JSON.parse(localStorage.getItem("gameData") || "{}") || {};
+  const gameData = {
+    energiaMax: 3,
+    energia: Number.isInteger(gameDataSalvo.energia)
+      ? Math.min(Math.max(gameDataSalvo.energia, 0), 3)
+      : 3,
+    dia: Number.isInteger(gameDataSalvo.dia) && gameDataSalvo.dia > 0
+      ? gameDataSalvo.dia
+      : 1,
+    shrinesUsadas: Array.isArray(gameDataSalvo.shrinesUsadas)
+      ? gameDataSalvo.shrinesUsadas
+      : [],
+    shrinesPosicoes: gameDataSalvo.shrinesPosicoes &&
+      typeof gameDataSalvo.shrinesPosicoes === "object" &&
+      !Array.isArray(gameDataSalvo.shrinesPosicoes)
+      ? gameDataSalvo.shrinesPosicoes
+      : {}
+  };
   let mapaAtual = dadosSalvos.mapa; // Usa o mapa salvo ou 'Deserto' como padrão
   let mapaImg = new Image();
   let colisaoMapa = [];
   let npcs = [];
+
+  function salvarGameData() {
+    localStorage.setItem("gameData", JSON.stringify(gameData));
+  }
+
+  function atualizarEnergiaUI() {
+    const energyStatus = document.getElementById('energy-status');
+    if (energyStatus) {
+      energyStatus.textContent = `Energia: ${gameData.energia}/${gameData.energiaMax} | Dia ${gameData.dia}`;
+    }
+  }
+
+  atualizarEnergiaUI();
 
 
   const player = {
@@ -1022,6 +1285,8 @@ let closestNPC = null;
 let minDistance = Infinity;
 
 npcs.forEach(npc => {
+  if (npc.isUsed) return;
+
   const dx = player.worldX - npc.worldX;
   const dy = player.worldY - npc.worldY;
   const distance = Math.sqrt(dx * dx + dy * dy);
@@ -1041,30 +1306,34 @@ return closestNPC;
 
 
 
-  // Função para mostrar diálogo
-  function showDialog() {
-    const talkingNPC = npcs.find(npc => npc.isTalking);
-    if (!talkingNPC) return;
+    function showDialog(npc) {
+    if (!npc) return;
   
     // Desenha a caixa de diálogo
     ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
     ctx.fillRect(50, canvas.height - 100, canvas.width - 100, 80);
     
-    // Texto do NPC
     ctx.fillStyle = 'white';
     ctx.font = '16px MedievalSharp';
     ctx.textAlign = 'left';
     
-    // Nome do NPC
-    ctx.fillText(talkingNPC.name + ":", 70, canvas.height - 75);
+    ctx.fillText(npc.name + ":", 70, canvas.height - 75);
     
-    // Diálogo atual
-    const dialogText = typeof talkingNPC.dialog[talkingNPC.currentDialog] === 'function' 
-      ? talkingNPC.dialog[talkingNPC.currentDialog]() 
-      : talkingNPC.dialog[talkingNPC.currentDialog];
+    // LÓGICA CORRIGIDA PARA FUNÇÕES (Evita rodar 60x por segundo)
+    let dialogText = "";
+    if (typeof npc.dialog[npc.currentDialog] === 'function') {
+      // Só executa a função se for uma fala nova
+      if (npc._ultimoDialogoProcessado !== npc.currentDialog) {
+        npc._textoCache = npc.dialog[npc.currentDialog].call(npc);
+        npc._ultimoDialogoProcessado = npc.currentDialog;
+      }
+      dialogText = npc._textoCache;
+    } else {
+      dialogText = npc.dialog[npc.currentDialog];
+    }
+
     ctx.fillText(dialogText, 70, canvas.height - 50);
     
-    // Instrução para continuar
     ctx.font = '12px Arial';
     ctx.fillText("Pressione ESPAÇO para continuar...", 70, canvas.height - 30);
   }
@@ -1097,7 +1366,11 @@ return closestNPC;
     ArrowDown: false,
     ArrowLeft: false,
     ArrowRight: false,
-    x: false
+    W: false,
+    A: false,
+    S: false,
+    D: false,
+    X: false
   };
 
   function resizeCanvas() {
@@ -1111,48 +1384,57 @@ return closestNPC;
   resizeCanvas();
 
   window.addEventListener('keydown', e => {
-    // Verifica se é uma tecla de movimento e se não há NPCs conversando
-    if (keys.hasOwnProperty(e.key) && !isMoving && !npcs.some(npc => npc.isTalking)) {
-        keys[e.key] = true;
+    const key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+
+    if (keys.hasOwnProperty(key) && !isMoving && !npcs.some(npc => npc.isTalking) && !sistemaDialogo.isTalking) {
+        keys[key] = true;
         
-        // Define a direção da animação
-        if (e.key === 'ArrowUp' || e.key === 'W') player.direction = 'up';
-        else if (e.key === 'ArrowDown' || e.key === 'S') player.direction = 'down';
-        else if (e.key === 'ArrowLeft' || e.key === 'A') {
+        if (key === 'ArrowUp' || key === 'W') player.direction = 'up';
+        else if (key === 'ArrowDown' || key === 'S') player.direction = 'down';
+        else if (key === 'ArrowLeft' || key === 'A') {
             player.direction = 'left';
   
         }
-        else if (e.key === 'ArrowRight' || e.key === 'D') {
+        else if (key === 'ArrowRight' || key === 'D') {
             player.direction = 'right';
     
         }
-        else if (e.key === 'x') {
-            // Interação com NPC
+        else if (key === 'X') {
             const npc = canInteractWithNPC();
             if (npc) {
                 npc.isTalking = true;
                 npc.currentDialog = 0;
+                npc._ultimoDialogoProcessado = -1;
                 return;
             }
         }
         
         tryToMove();
     } 
-    // Avança no diálogo se estiver conversando
-    else if (npcs.some(npc => npc.isTalking) && (e.key === ' ' || e.key === 'Space')) {
-        const talkingNPC = npcs.find(npc => npc.isTalking);
-        if (talkingNPC) {
-            talkingNPC.currentDialog++;
-            if (talkingNPC.currentDialog >= talkingNPC.dialog.length) {
-                talkingNPC.isTalking = false;
+    else if ((e.key === ' ' || e.key === 'Space') && (npcs.some(npc => npc.isTalking) || sistemaDialogo.isTalking)) {
+        if (sistemaDialogo.isTalking) {
+            sistemaDialogo.currentDialog++;
+            if (sistemaDialogo.currentDialog >= sistemaDialogo.dialog.length) {
+                sistemaDialogo.isTalking = false;
+            }
+        } else {
+            const talkingNPC = npcs.find(npc => npc.isTalking);
+            if (talkingNPC) {
+                talkingNPC.currentDialog++;
+                if (talkingNPC.currentDialog >= talkingNPC.dialog.length) {
+                    talkingNPC.isTalking = false;
+                    talkingNPC.currentDialog = 0;
+                    talkingNPC._ultimoDialogoProcessado = -1;
+                }
             }
         }
     }
 });
 
   window.addEventListener('keyup', e => {
-    if (keys.hasOwnProperty(e.key)) {
-      keys[e.key] = false;
+    const key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+    if (keys.hasOwnProperty(key)) {
+      keys[key] = false;
     }
   });
 
@@ -1263,6 +1545,7 @@ return closestNPC;
 const mapas = {
 "Deserto": {
   imagem: "./maps/sands.jpg",
+  permiteShrine: true,
   colisao: [
     
       [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
@@ -1373,16 +1656,15 @@ const mapas = {
  
   ],
   npcs: [
-    {
-      name: "Guarda Lincoln",
-      spriteSrc: "./npc/lilica.png",
+        {
+      name: "Guarda Arthur",
+      spriteSrc: "./npc/arthur.png",
       worldX: 13 * tileSize,
       worldY: 14 * tileSize,
       dialog: [
-        "Olá viajante!",
-        "Um homem tentou subir e castelo e foi preso...",
-        "Interessante como tantos fazem estas loucuras para ter a oportunidade que você está tendo...",
-        "Aproveite bastante!"
+        "Olá, recruta! Vi sua apresentação no pátio, nada mal.",
+        "O Diretor está no salão principal aguardando os novos Heróis.",
+        "Ah, e cuidado na Pradaria ao Leste... os monstros de Grama andam em bandos."
       ]
     },
     {
@@ -1397,6 +1679,27 @@ const mapas = {
         "...",
         "AAAAAAAAAAAAAAA",
         `Seja bem recebido, ${estadoDoJogo.nomes.jogador}`
+      ]
+    },
+    {
+      name: "Fogueira Aconchegante",
+      spriteSrc: "./npc/vei.png",
+      worldX: 22 * tileSize,
+      worldY: 20 * tileSize,
+      dialog: [
+        "Uma fogueira acesa com galhos secos. O calor é reconfortante.",
+        function() {
+          if (gameData.energia === gameData.energiaMax) {
+            return "Você já está com a energia cheia. Vá explorar as Shrines!";
+          }
+          gameData.energia = gameData.energiaMax;
+          gameData.dia++;
+          gameData.shrinesUsadas = [];
+          gameData.shrinesPosicoes = {};
+          salvarGameData();
+          atualizarEnergiaUI();
+          return `Você dormiu perto da fogueira e acordou revigorado! (Agora é o Dia ${gameData.dia})`;
+        }
       ]
     }
   ],
@@ -1436,6 +1739,7 @@ const mapas = {
 
 "Pradaria": {
   imagem: "./maps/grassland.png",
+  permiteShrine: true,
   colisao:
   [ 
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
@@ -1562,18 +1866,18 @@ const mapas = {
  
   ],
   npcs: [
-    {
+        {
       name: "Diretor",
       spriteSrc: "./npc/vei.png",
       worldX: 16 * tileSize,
       worldY: 4 * tileSize,
-      id: "castle_guard",
+      id: "director_first_meet",
       dialog: [
-        "Você finalmente chegou!",
+        "Ah, você finalmente chegou! Ouvi dizer que o Professor já te entregou seu primeiro Disco.",
         "Se prove digno de ser o herói do nosso universo!",
-        "Tome seu disco de batalha!",
-        "Crie seu monstro!",
-        "E me demonstre que você supera minhas expectativas!",
+        "Como você já criou seu primeiro monstro, tome mais um Disco de Batalha. Você vai precisar montar uma equipe forte.",
+        "Na natureza, monstros selvagens dropam Fragmentos de Disco. Junte 10 e crie novos aliados.",
+        "Vá para a Pradaria ao Leste do Castelo e treine suas habilidades. O Guardião Ancestral aguarda por você!",
         function() {
           const givenDisks = JSON.parse(localStorage.getItem('givenDisks')) || {};
           
@@ -1591,9 +1895,9 @@ const mapas = {
             
             givenDisks[this.id] = true;
             localStorage.setItem('givenDisks', JSON.stringify(givenDisks));
-            return "Você recebeu o Disco de Batalha! Acesse-o pelo seu inventário.";
+            return "Você recebeu mais 1 Disco de Batalha! Use-o no Inventário quando estiver pronto.";
           }
-          return "Já lhe dei um Disco de Batalha. Não seja ganancioso!";
+          return "O caminho para a Pradaria fica a Leste do Castelo. Não me decepcione!";
         }
       ]
     }
@@ -1621,8 +1925,8 @@ mapaAtual = nome;
 mapaImg.src = dados.imagem;
 colisaoMapa = dados.colisao;
 
-// Carrega os NPCs
-npcs = dados.npcs.map(npc => {
+// Carrega os NPCs fixos
+let npcsCarregados = dados.npcs.map(npc => {
   const sprite = new Image();
   sprite.src = npc.spriteSrc;
   return {
@@ -1633,6 +1937,95 @@ npcs = dados.npcs.map(npc => {
     interactionRange: tileSize
   };
 });
+
+if (dados.permiteShrine) {
+  if (!Array.isArray(gameData.shrinesUsadas)) gameData.shrinesUsadas = [];
+  if (!gameData.shrinesPosicoes || typeof gameData.shrinesPosicoes !== "object" ||
+      Array.isArray(gameData.shrinesPosicoes)) {
+    gameData.shrinesPosicoes = {};
+  }
+
+  if (!gameData.shrinesUsadas.includes(nome)) {
+    let tentativas = 0;
+    let shrineGerada = false;
+
+    const criarShrine = (posX, posY) => {
+      const spriteShrine = new Image();
+      spriteShrine.src = "./assets/shrine.png";
+      npcsCarregados.push({
+        name: "Shrine Selvagem",
+        spriteSrc: "./assets/shrine.png",
+        worldX: posX,
+        worldY: posY,
+        sprite: spriteShrine,
+        currentDialog: 0,
+        isTalking: false,
+        isUsed: false,
+        interactionRange: tileSize,
+        dialog: [
+          "Um totem antigo pulsa com uma energia selvagem. O ar ao seu redor parece pesado...",
+          function() {
+            if (gameData.energia <= 0) {
+              return "A energia da Shrine é forte, mas você está exausto demais para lutar. Descanse na fogueira.";
+            }
+
+            this.isUsed = true;
+            this.isTalking = false;
+            if (!gameData.shrinesUsadas.includes(nome)) {
+              gameData.shrinesUsadas.push(nome);
+            }
+            gameData.energia--;
+            salvarGameData();
+            atualizarEnergiaUI();
+            setTimeout(() => iniciarBatalha(true), 1000);
+            return "Ao tocar no totem, a energia se condensa em um Monstro Alpha! Prepare-se!";
+          }
+        ]
+      });
+    };
+
+    const posicaoSalva = gameData.shrinesPosicoes[nome];
+    if (posicaoSalva && Number.isFinite(posicaoSalva.worldX) &&
+        Number.isFinite(posicaoSalva.worldY)) {
+      criarShrine(posicaoSalva.worldX, posicaoSalva.worldY);
+      shrineGerada = true;
+    }
+
+    while (!shrineGerada && tentativas < 500) {
+      const randomRow = Math.floor(Math.random() * colisaoMapa.length);
+      const randomCol = Math.floor(Math.random() * colisaoMapa[0].length);
+      const isChao = colisaoMapa[randomRow] &&
+        (colisaoMapa[randomRow][randomCol] === 0 || colisaoMapa[randomRow][randomCol] === 2);
+      const longeDaBorda = randomRow > 2 && randomCol > 2 &&
+        randomRow < colisaoMapa.length - 3 &&
+        randomCol < colisaoMapa[0].length - 3;
+
+      if (isChao && longeDaBorda) {
+        const posX = randomCol * tileSize;
+        const posY = randomRow * tileSize;
+        const localOcupado = npcsCarregados.some(npc =>
+          Math.abs(npc.worldX - posX) < tileSize * 2 &&
+          Math.abs(npc.worldY - posY) < tileSize * 2
+        );
+        const longeDoPlayer = Math.sqrt(
+          Math.pow(player.worldX - posX, 2) + Math.pow(player.worldY - posY, 2)
+        ) > tileSize * 4;
+
+        if (!localOcupado && longeDoPlayer) {
+          criarShrine(posX, posY);
+          gameData.shrinesPosicoes[nome] = { worldX: posX, worldY: posY };
+          salvarGameData();
+          shrineGerada = true;
+        }
+      }
+      tentativas++;
+    }
+  } else {
+    console.log(`A Shrine de ${nome} já foi usada hoje. Volte após dormir.`);
+  }
+}
+
+npcs = npcsCarregados;
 
 mapaImg.onload = () => {
   mapOffsetX = player.worldX - canvas.width / 2;
@@ -1658,9 +2051,9 @@ transition.classList.add('showName');
 setTimeout(() => {
   // Troca o mapa
   salvarPosicao(player.worldX, player.worldY, player.direction);
-  carregarMapa(novoMapa);
   player.worldX = novaX;
   player.worldY = novaY;
+  carregarMapa(novoMapa);
   mapOffsetX = player.worldX - canvas.width / 2;
   mapOffsetY = player.worldY - canvas.height / 2;
   mapaAtual = novoMapa;
@@ -1810,113 +2203,109 @@ function fadeOut(callback) {
 //BATALHA
 
 
-function iniciarBatalha() {
-if (battleState.ativa) return; 
+function iniciarBatalha(isShrine = false) {
+  if (battleState.ativa) return;
 
-  battleState.ativa = true;
-  battleState.turnoJogador = true;
-  battleState.carregandoAtaque = false;
-  battleState.carregandoAtaqueInimigo = false;
-  document.getElementById('attackAura').style.display = 'none';
-  document.getElementById('enemyAttackAura').style.display = 'none';
-  
-  pararVerificacaoDeEncontro(); // Pausa a verificação de encontros
-  fadeIn(() => {
-  
+  loadPlayerMonsters();
+  const personagemSalvo = localStorage.getItem("personagemCustomizado");
+  const personagem = personagemSalvo ? JSON.parse(personagemSalvo) : {};
+  const idsValidos = Array.isArray(personagem.equipe)
+    ? personagem.equipe.filter(id => id !== null && id !== undefined)
+    : [];
+  let equipe = idsValidos
+    .map(id => playerMonsters.find(monstro => monstro.id === id))
+    .filter(monstro => monstro !== undefined);
 
+  if (equipe.length === 0 && playerMonsters.length > 0) {
+    equipe = [playerMonsters[0]];
+  }
 
-  const cenarioAtual = mapas[mapaAtual].battleScenary || 'url(imagens/cenarios/default_battle.jpg)';
-  battleUI.style.backgroundImage = cenarioAtual;
-  
-  // Garante que o estilo do background está correto
-  battleUI.style.backgroundSize = 'cover';
-  battleUI.style.backgroundPosition = 'center';
-  battleUI.style.backgroundRepeat = 'no-repeat';
-  
-  battleUI.style.display = 'block';
-
-  
-  const btnAttack = document.getElementById('btn-attack');
-  const btnHeavy = document.getElementById('btn-heavy');
-  const btnDefend = document.getElementById('btn-defend');
-  const btnFlee = document.getElementById('btn-flee');
-
-  console.log("Botão de ataque:", btnAttack);
-  console.log("Botão de ataque pesado:", btnHeavy);
-  console.log("Botão de defesa:", btnDefend);
-  console.log("Botão de fuga:", btnFlee);
-
-  if (!btnAttack || !btnHeavy || !btnDefend || !btnFlee) {
-    console.error("Um ou mais botões de batalha não foram encontrados no DOM.");
+  if (equipe.length === 0) {
+    alert("Você não tem monstros para lutar!");
     return;
   }
 
-  btnAttack.onclick = playerAttack;
-  btnHeavy.onclick = playerHeavyAttack;
-  btnDefend.onclick = playerDefend;
-  btnFlee.onclick = playerFlee;
-
-
-  const monstros = mapas[mapaAtual].monstrosDisponiveis;
+  const monstros = mapas[mapaAtual].monstrosDisponiveis ||
+    (isShrine ? mapas["Pradaria"].monstrosDisponiveis : null);
   if (!monstros || monstros.length === 0) {
     console.error("Nenhum monstro disponível neste mapa.");
     return;
   }
 
- 
-  if (battleUI) {
-    battleUI.style.backgroundImage = mapas[mapaAtual].battleScenary;
-    battleUI.classList.add('show'); // Adiciona a classe para animação
-  }
+  battleState.equipe = equipe;
+  battleState.indiceAtual = 0;
+  battleState.ativa = true;
+  battleState.isShrineBattle = isShrine;
+  battleState.turnoJogador = true;
+  battleState.carregandoAtaque = false;
+  battleState.carregandoAtaqueInimigo = false;
+  document.getElementById('attackAura').style.display = 'none';
+  document.getElementById('enemyAttackAura').style.display = 'none';
+  pararVerificacaoDeEncontro();
 
-  // Seleciona um monstro aleatório do mapa
-  const templateMonstroSelvagem = monstros[Math.floor(Math.random() * monstros.length)];
-  const monstroSelvagem = {
-    ...templateMonstroSelvagem,
-    vidaMaxima: templateMonstroSelvagem.vida
-  };
- 
+  fadeIn(() => {
+    const cenarioAtual = mapas[mapaAtual].battleScenary || 'url(imagens/cenarios/default_battle.jpg)';
+    battleUI.style.backgroundImage = cenarioAtual;
+    battleUI.style.backgroundSize = 'cover';
+    battleUI.style.backgroundPosition = 'center';
+    battleUI.style.backgroundRepeat = 'no-repeat';
+    battleUI.style.display = 'block';
 
-  // Seleciona o primeiro monstro do jogador
-  if (!playerMonsters || playerMonsters.length === 0) {
-    console.error("Nenhum monstro do jogador disponível.");
-    return;
-  }
-  const playerMonster = {
-    ...playerMonsters[0],
-    vidaMaxima: playerMonsters[0].health
-  };
+    const btnAttack = document.getElementById('btn-attack');
+    const btnHeavy = document.getElementById('btn-heavy');
+    const btnDefend = document.getElementById('btn-defend');
+    const btnFlee = document.getElementById('btn-flee');
 
-  console.log("Iniciando batalha contra:", monstroSelvagem);
-  console.log("Monstro do jogador:", playerMonster);
+    if (!btnAttack || !btnHeavy || !btnDefend || !btnFlee) {
+      console.error("Um ou mais botões de batalha não foram encontrados no DOM.");
+      battleState.ativa = false;
+      fadeOut();
+      return;
+    }
 
+    btnAttack.onclick = playerAttack;
+    btnHeavy.onclick = playerHeavyAttack;
+    btnDefend.onclick = playerDefend;
+    btnFlee.onclick = playerFlee;
+    battleUI.classList.add('show');
 
-  // Atualiza o estado da batalha
-  battleState.monstroSelvagem = { ...monstroSelvagem };
-  battleState.playerMonster = { ...playerMonster };
+    const templateMonstroSelvagem = monstros[Math.floor(Math.random() * monstros.length)];
+    const multiplicadorAlpha = isShrine ? 1.5 : 1;
+    const monstroSelvagem = {
+      ...templateMonstroSelvagem,
+      nome: isShrine ? `Alpha ${templateMonstroSelvagem.nome}` : templateMonstroSelvagem.nome,
+      vida: Math.floor(templateMonstroSelvagem.vida * multiplicadorAlpha),
+      ataque: Math.floor(templateMonstroSelvagem.ataque * multiplicadorAlpha),
+      defesa: Math.floor(templateMonstroSelvagem.defesa * multiplicadorAlpha),
+      velocidade: Math.floor(templateMonstroSelvagem.velocidade * multiplicadorAlpha)
+    };
+    monstroSelvagem.vidaMaxima = monstroSelvagem.vida;
+    const primeiroMonstro = battleState.equipe[0];
+    const playerMonster = {
+      ...primeiroMonstro,
+      health: primeiroMonstro.health,
+      vidaMaxima: primeiroMonstro.health
+    };
 
-  // Exibe a interface de batalha
-  document.getElementById('battleUI').style.display = 'block';
-  const canvas = document.getElementById('gameCanvas');
-  if (canvas) canvas.style.display = 'none';
+    battleState.monstroSelvagem = { ...monstroSelvagem };
+    battleState.playerMonster = { ...playerMonster };
 
+    document.getElementById('battleUI').style.display = 'block';
+    const canvas = document.getElementById('gameCanvas');
+    if (canvas) canvas.style.display = 'none';
 
+    document.getElementById('enemyName').textContent = monstroSelvagem.nome;
+    document.getElementById('enemySprite').src = monstroSelvagem.src;
+    document.getElementById('enemyHealth').style.width = "100%";
+    document.getElementById('enemyHealthText').textContent = `${monstroSelvagem.vida.toFixed(0)} / ${monstroSelvagem.vida}`;
+    document.getElementById('playerMonsterName').textContent = battleState.playerMonster.name;
+    document.getElementById('playerSprite').src = battleState.playerMonster.sprite;
+    document.getElementById('playerHealth').style.width = "100%";
+    document.getElementById('playerHealthText').textContent = `${battleState.playerMonster.health.toFixed(0)} / ${battleState.playerMonster.vidaMaxima}`;
+    showBattleMessage(isShrine
+      ? `O Monstro ${monstroSelvagem.nome} apareceu!`
+      : `Você encontrou um ${battleState.monstroSelvagem.nome} na natureza!`);
 
- 
-  // Atualiza a interface com os dados do monstro selvagem
-  document.getElementById('enemyName').textContent = monstroSelvagem.nome;
-  document.getElementById('enemySprite').src = monstroSelvagem.src;
-  document.getElementById('enemyHealth').style.width = "100%";
-  document.getElementById('enemyHealthText').textContent = `${monstroSelvagem.vida.toFixed(0)} / ${monstroSelvagem.vida}`;
-
-
-  // Atualiza a interface com os dados do monstro do jogador
-  document.getElementById('playerMonsterName').textContent = battleState.playerMonster.name;
-  document.getElementById('playerSprite').src = battleState.playerMonster.sprite;
-  document.getElementById('playerHealth').style.width = "100%";
-  document.getElementById('playerHealthText').textContent = `${battleState.playerMonster.health.toFixed(0)} / ${battleState.playerMonster.vidaMaxima}`;
-  showBattleMessage(`Você encontrou um ${battleState.monstroSelvagem.nome} na natureza!`);
-    // Decide quem começa pelo atributo speed
     if (battleState.playerMonster.speed >= battleState.monstroSelvagem.velocidade) {
       battleState.turnoJogador = true;
       showBattleMessage(`O monstrinho ${battleState.playerMonster.name} começou a batalha!`);
@@ -1930,7 +2319,6 @@ if (battleState.ativa) return;
     atualizarInterfaceBatalha();
     fadeOut();
   });
- 
 }
 
 
@@ -2240,6 +2628,37 @@ function enemyTurn() {
 }
 
 
+function tentarTrocarMonstro() {
+  if (battleState.indiceAtual + 1 >= battleState.equipe.length) {
+    showBattleMessage("Todos os seus monstros desmaiaram... Você perdeu!");
+    setTimeout(() => encerrarBatalha(false), 2000);
+    return;
+  }
+
+  battleState.indiceAtual++;
+  const proxMonstroTemplate = battleState.equipe[battleState.indiceAtual];
+  battleState.playerMonster = {
+    ...proxMonstroTemplate,
+    health: proxMonstroTemplate.health,
+    vidaMaxima: proxMonstroTemplate.health
+  };
+  battleState.carregandoAtaque = false;
+
+  const attackAura = document.getElementById('attackAura');
+  if (attackAura) attackAura.style.display = 'none';
+  document.getElementById('playerMonsterName').textContent = battleState.playerMonster.name;
+  document.getElementById('playerSprite').src = battleState.playerMonster.sprite;
+
+  atualizarInterfaceBatalha();
+  showBattleMessage(`${proxMonstroTemplate.name} entrou na batalha!`);
+  setTimeout(() => {
+    if (!battleState.ativa) return;
+    battleState.turnoJogador = true;
+    atualizarEstadoDosBotoes();
+  }, 1500);
+}
+
+
 function enemyBasicAttack(danoMinimo = 0) {
   const { monstroSelvagem, playerMonster } = battleState;
 
@@ -2267,9 +2686,9 @@ function animarDanoPlayer() {
     atualizarInterfaceBatalha();
 
     if (battleState.playerMonster.health <= 0) {
-      console.log("Você perdeu a batalha!");
+      console.log(`${battleState.playerMonster.name} desmaiou!`);
       battleState.turnoJogador = false;
-      encerrarBatalha(false)
+      tentarTrocarMonstro();
     } else {
       battleState.turnoJogador = true;
       atualizarEstadoDosBotoes();
@@ -2314,11 +2733,10 @@ if (aura) aura.style.display = 'none';
 
     atualizarInterfaceBatalha();
 
-    // Verifica se o jogador foi derrotado
     if (battleState.playerMonster.health <= 0) {
-    encerrarBatalha(false);
-    battleState.turnoJogador = false;
-   
+      console.log(`${battleState.playerMonster.name} desmaiou!`);
+      battleState.turnoJogador = false;
+      tentarTrocarMonstro();
     } else {
       battleState.turnoJogador = true;
       atualizarEstadoDosBotoes();
@@ -2407,13 +2825,37 @@ function encerrarBatalha(vitoria, fuga = false) {
 
   if (vitoria) {
     showBattleMessage("Vitória!");
-   
+
+    if (battleState.isShrineBattle) {
+      const qtdDiscos = Math.floor(Math.random() * 4) + 1;
+      for (let i = 0; i < qtdDiscos; i++) {
+        addItemToInventory({
+          id: 'battle_disk',
+          name: 'Disco de Batalha',
+          description: 'Permite criar e invocar monstros',
+          icon: './assets/icons8-disk-48-item.png',
+          usable: true,
+          onUse: 'battleDiskUse'
+        });
+      }
+      showBattleMessage(`A Shrine se desfez e dropou ${qtdDiscos} Discos de Batalha!`);
+    } else if (Math.random() < 0.50) {
+      const qtdDrop = Math.floor(Math.random() * 3) + 1;
+      setTimeout(() => animarDropFragmento(qtdDrop), 500);
+    }
+
+    playerMonsters.forEach(monstro => {
+      monstro.health = monstro.vidaMaxima || monstro.health;
+    });
+    localStorage.setItem('playerMonsters', JSON.stringify(playerMonsters));
   } else if (fuga) {
     showBattleMessage("Você fugiu da batalha...");
   } else {
     showBattleMessage("Você perdeu a batalha...");
 
   }
+
+  battleState.isShrineBattle = false;
 
   setTimeout(() => {
     fadeIn(() => {
@@ -2533,8 +2975,7 @@ function podeAndar(newX, newY) {
 
   
   function tryToMove() {
-    // Verifica se já está se movendo ou se algum NPC está falando
-    if (isMoving || npcs.some(npc => npc.isTalking)) return;
+    if (isMoving || npcs.some(npc => npc.isTalking) || sistemaDialogo.isTalking) return;
 
     let dx = 0;
     let dy = 0;
@@ -2653,6 +3094,10 @@ function podeAndar(newX, newY) {
         
         // Desenha NPCs
         npcs.forEach(npc => {
+            if (npc.isUsed) return;
+
+            if (!npc.sprite.complete || !npc.sprite.naturalWidth || !npc.sprite.naturalHeight) return;
+
             const npcScreenX = Math.round(npc.worldX - mapOffsetX);
             const npcScreenY = Math.round(npc.worldY - mapOffsetY);
             
@@ -2733,10 +3178,12 @@ if (player.spriteSheet) {
   ctx.restore();
 }
 
-// Mostra diálogo se algum NPC estiver conversando
+// Mostra diálogo se algum NPC ou o sistema estiver conversando
 const talkingNPC = npcs.find(npc => npc.isTalking);
 if (talkingNPC) {
 showDialog(talkingNPC);
+} else if (sistemaDialogo.isTalking) {
+showDialog(sistemaDialogo);
 }}
   }
 

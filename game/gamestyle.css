@@ -70,6 +70,13 @@ body:has(#personalizacaoContainer) .sidebar {
     text-align: center;
   }
 
+  #energy-status {
+    color: #1f1f1f;
+    font-weight: bold;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+
   #skinStepLabel{
     color: #604020;;
   }

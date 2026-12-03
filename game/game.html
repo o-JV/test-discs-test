@@ -18,6 +18,7 @@
       <aside class="sidebar">
         <img src="" alt="Foto do avatar" id="avatar" class="avatar">
         <div id="player-name"></div>
+        <div id="energy-status" aria-live="polite"></div>
         <nav class="menu">
           <button onclick="showMonstersMenu()"><img src="./assets/icons8-disk-48.png" id="miniatura_disco"> Your Monsters</button>
           <button onclick="showInventory()"><img src="./assets/icons8-bag-48.png" id="miniatura_inventario"> Inventory</button>
@@ -70,8 +71,9 @@
 
     <div style="display: flex; justify-content: space-between; align-items: center;">
       <h2>Seus Monstros</h2>
-      <button onclick="salvarEquipe()" style="background: #4af; color: #000; border: none; padding: 5px 15px; border-radius: 5px; cursor: pointer; font-weight: bold;">Salvar Equipe</button>
+      <button id="btnSalvarEquipe" onclick="salvarEquipe()" style="background: #4af; color: #000; border: none; padding: 5px 15px; border-radius: 5px; cursor: pointer; font-weight: bold;">Salvar Equipe</button>
     </div>
+    <p id="avisoBatalha" style="display: none; color: #ffaa44; font-size: 14px; margin-top: 5px;">&#9888; Não é possível alterar a equipe durante uma batalha.</p>
 
     <!-- Equipe (Top 3 slots) -->
     <div style="margin-top: 15px;">
