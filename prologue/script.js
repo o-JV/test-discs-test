@@ -201,13 +201,11 @@ document.addEventListener("contextmenu", function (e) {
 });
 
 document.getElementById("resetBtn").onclick = () => {
-  localStorage.removeItem("estadoDoJogo");
-  localStorage.removeItem("personagemCustomizado");
-  location.reload();
-  localStorage.removeItem('ultimaPosicao');
-  localStorage.removeItem('ultimaOlhadinha');
-  localStorage.removeItem('playerMonsters');
-  localStorage.removeItem('givenDisks');
+  // Pergunta se o jogador tem certeza (boa prática)
+  if (confirm("Tem certeza que deseja apagar TODO o seu progresso? Isso não pode ser desfeito.")) {
+    localStorage.clear(); // Limpa ABSOLUTAMENTE TUDO (saves, energia, monstros, etc.)
+    location.reload();    // Só recarrega DEPOIS de limpar tudo
+  }
 };
 
 estadoDoJogo.genero = estadoDoJogo.genero || "";

@@ -1,5 +1,10 @@
 
-const estadoDoJogo = JSON.parse(localStorage.getItem("estadoDoJogo"));
+const estadoDoJogoSalvo = localStorage.getItem("estadoDoJogo");
+if (!estadoDoJogoSalvo) {
+  window.location.href = "../prologue/index.html";
+  throw new Error("Estado do jogo ausente; redirecionando para o prólogo.");
+}
+const estadoDoJogo = JSON.parse(estadoDoJogoSalvo);
 console.log("Estado carregado em game.html:", estadoDoJogo);
 
 let playerMonsters = []; 
